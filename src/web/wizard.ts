@@ -127,7 +127,10 @@ export class Wizard {
   private lastSnapshot?: Buffer;
   /** The last typed camera password, in memory only, so a retry does not need it again. */
   private lastPassword?: { host: string; user: string; password: string };
-  private scan?: { at: number; found: DiscoverResult; running?: Promise<void>; skipped?: boolean; soFar?: DiscoverResult };
+  private scan?: {
+    at: number; union: Map<string, FoundCamera>; passes: number; want: number; target: number;
+    running?: Promise<void>; skipped?: boolean; soFar?: DiscoverResult; searched?: string[]; network?: string;
+  };
   private ownerPub?: { cosmos: string; evm: `0x${string}`; registry: `0x${string}` };
 
   constructor(private readonly d: WizardDeps) {}
@@ -277,13 +280,17 @@ export class Wizard {
       return { html: await this.renderCameraForm(csrf, undefined, this.formValues(s)) };
     }
     if (action === "rescan") {
-      this.scan = undefined;
-      this.startScan(form._base ?? "");
+      // Two more passes. The page waits for the first and keeps what earlier passes found.
+      const scan = this.ensureScan();
+      scan.skipped = false;
+      scan.want = scan.passes + 1;
+      scan.target = Math.max(scan.target, scan.passes + 2);
+      this.kickScan(form._base ?? "");
       return { redirect: "/setup" };
     }
     if (action === "skipscan") {
-      // The search keeps running in the background, its result is not shown.
-      this.scan = { at: Date.now(), found: [], skipped: true };
+      // The search goes on in the background. "Search my network again" shows what it found.
+      this.ensureScan().skipped = true;
       return { html: await this.renderCameraForm(csrf, undefined, this.formValues(s)) };
     }
 
@@ -368,28 +375,73 @@ export class Wizard {
     return { host: s.camera?.host ?? "", user: s.camera?.user ?? "", brand: s.camera?.brand ?? (s.camera?.path ? "tapo" : ""), link: "", consent: Boolean(s.camera?.testedAt) };
   }
 
-  /** Starts "Find my camera" unless a result is fresh (2 minutes) or a search runs. Up to about 11 seconds. */
-  private startScan(base: string): void {
-    if (!this.d.discover) return;
-    if (this.scan?.running || (this.scan && Date.now() - this.scan.at < 120_000)) return;
-    const scan: NonNullable<Wizard["scan"]> = { at: Date.now(), found: [] };
-    scan.running = this.d.discover(lanHints(base), (f) => (scan.soFar = f))
-      .then((f) => {
-        scan.found = f;
-      })
-      .catch(() => {
-        scan.found = [];
-      })
-      .finally(() => {
-        scan.at = Date.now();
-        scan.running = undefined;
-      });
-    this.scan = scan;
+  /**
+   * "Find my camera" runs in passes and keeps every camera any pass saw (the union).
+   * A Wi-Fi camera that sleeps can miss one pass (run 1, 28 Nov: the C210 was missed
+   * 1 pass in 3 after a quiet spell), so the box already searches in the background
+   * from its start (prescan), and "Search my network again" adds passes, never clears.
+   */
+  private ensureScan(): NonNullable<Wizard["scan"]> {
+    this.scan ??= { at: 0, union: new Map(), passes: 0, want: 0, target: 0 };
+    return this.scan;
   }
 
-  /** True while "Find my camera" runs (the page then shows "Searching" and reloads itself). */
+  /** Runs passes until `target` is reached. One loop at a time. */
+  private kickScan(base: string): void {
+    const scan = this.ensureScan();
+    if (!this.d.discover || scan.running) return;
+    const discover = this.d.discover;
+    scan.running = (async () => {
+      while (scan.passes < scan.target) {
+        try {
+          const f = (await discover(lanHints(base), (p) => (scan.soFar = p))) as DiscoverResult;
+          for (const c of f) {
+            const old = scan.union.get(c.ip);
+            scan.union.set(c.ip, old ? { ...old, ...Object.fromEntries(Object.entries(c).filter(([, v]) => v !== undefined)), ports: [...new Set([...old.ports, ...c.ports])].sort((x, y) => x - y), onvif: old.onvif || c.onvif } : c);
+          }
+          scan.searched = f.searched ?? scan.searched;
+          scan.network = f.network ?? scan.network;
+        } catch {
+          // A failed pass counts as a pass: the union stays.
+        }
+        scan.passes++;
+        scan.soFar = undefined;
+        scan.at = Date.now();
+      }
+    })().finally(() => {
+      scan.running = undefined;
+    });
+  }
+
+  /** Background search from the start of the box: three passes before the owner reaches the camera step. */
+  prescan(): void {
+    const scan = this.ensureScan();
+    scan.target = Math.max(scan.target, scan.passes + 3);
+    this.kickScan("");
+  }
+
+  /** The camera screen opens: wait for one pass unless one finished in the last 2 minutes. */
+  private startScan(base: string): void {
+    if (!this.d.discover) return;
+    const scan = this.ensureScan();
+    if (scan.passes > 0 && Date.now() - scan.at < 120_000) return;
+    scan.want = Math.max(scan.want, scan.passes + 1);
+    scan.target = Math.max(scan.target, scan.want);
+    this.kickScan(base);
+  }
+
+  /** The union of all passes, sorted, with what was searched. Undefined before the first pass. */
+  private scanResult(): DiscoverResult | undefined {
+    const scan = this.scan;
+    if (!scan || scan.passes === 0) return scan?.skipped ? Object.assign([], { skipped: true }) : undefined;
+    const key = (ip: string) => ip.split(".").reduce((n, x) => n * 256 + Number(x), 0);
+    return Object.assign([...scan.union.values()].sort((x, y) => key(x.ip) - key(y.ip)), { searched: scan.searched, network: scan.network });
+  }
+
+  /** True while the page waits for a pass (it then shows "Searching" and reloads itself). */
   private scanning(): boolean {
-    return Boolean(this.scan?.running);
+    const scan = this.scan;
+    return Boolean(scan && !scan.skipped && scan.passes < scan.want);
   }
 
   // ------------------------------------------------------------ pages
@@ -400,8 +452,11 @@ export class Wizard {
       if (s.camera && this.lastSnapshot) return this.renderPicture(csrf);
       // "Find my camera" runs when the screen opens. A quick answer shows at once, else "Searching".
       this.startScan(base);
-      if (this.scan?.running) await Promise.race([this.scan.running, new Promise((r) => setTimeout(r, 400))]);
-      if (this.scanning()) return this.renderSearching(csrf, this.scan?.soFar);
+      if (this.scanning() && this.scan?.running) await Promise.race([this.scan.running, new Promise((r) => setTimeout(r, 400))]);
+      if (this.scanning()) {
+        const soFar = new Map([...(this.scan?.union ?? []), ...(this.scan?.soFar ?? []).map((f) => [f.ip, f] as const)]);
+        return this.renderSearching(csrf, [...soFar.values()]);
+      }
       return this.renderCameraForm(csrf, undefined, this.formValues(s));
     }
     if (screen === "connect") return this.renderConnect(csrf);
@@ -417,7 +472,7 @@ export class Wizard {
     return this.state().plan === "self" && this.state().job?.step === 2 ? 15 : 5;
   }
 
-  private renderSearching(csrf: string, soFar?: DiscoverResult): string {
+  private renderSearching(csrf: string, soFar?: FoundCamera[]): string {
     const list = soFar?.length ? `<ul>${soFar.map((f) => `<li>${esc(cameraLabel(f))}</li>`).join("")}</ul>` : "";
     return `<div class="card">${eyebrow(1, "Camera")}
 <h1>Connect your camera</h1>
@@ -435,17 +490,19 @@ export class Wizard {
   private async renderCameraForm(csrf: string, error?: string, v: CameraFormValues = { host: "", user: "", brand: "", link: "" }, detail?: string): Promise<string> {
     const plan = this.state().plan;
     // The result of "Find my camera" (none while it runs or when it was skipped).
-    const found = this.scan && !this.scan.running ? this.scan.found : undefined;
+    const found = this.scanResult();
     const skipped = Boolean(this.scan?.skipped);
     // Preselect a camera whose brand is known (ONVIF or Tapo port), else the first one.
     const pick = v.host || (found?.find((f) => f.brand) ?? found?.[0])?.ip || "";
     const brand = v.brand || found?.find((f) => f.ip === pick)?.brand || "";
+    // "Search my network again" sits next to the list (a button of the form below the card, by its id).
+    const again = this.d.discover ? `<button form="rescan" class="secondary" style="margin:0;padding:6px 12px;width:auto">Search again</button>` : "";
     // After a failed test the error says what is wrong: no second "No camera answered" note under it.
     const list = found === undefined || (!found.length && (skipped || error)) ? ""
       : found.length
-        ? `<fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:500;margin:14px 0 4px">Cameras on your network</legend>${found.map((f) =>
-            `<label class="check" style="margin:6px 0"><input type="radio" name="found" value="${esc(f.ip)}"${f.brand ? ` data-brand="${esc(f.brand)}"` : ""}${f.ip === pick ? " checked" : ""}> <span>${esc(cameraLabel(f))}</span></label>`).join("")}</fieldset>`
-        : this.noCameraNote(found);
+        ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0 4px"><span id="cams" style="font-weight:500">Cameras on your network</span>${again}</div><div role="radiogroup" aria-labelledby="cams">${found.map((f) =>
+            `<label class="check" style="margin:6px 0"><input type="radio" name="found" value="${esc(f.ip)}"${f.brand ? ` data-brand="${esc(f.brand)}"` : ""}${f.ip === pick ? " checked" : ""}> <span>${esc(cameraLabel(f))}</span></label>`).join("")}</div>`
+        : `${this.noCameraNote(found)}${again ? `<div style="text-align:right">${again}</div>` : ""}`;
     const brands = CAMERA_BRANDS.map((b) => `<option value="${b.id}"${b.id === brand ? " selected" : ""}${b.fullLink ? ' data-full="1"' : ""}>${esc(b.name)}</option>`).join("");
     // Focus: the field an error is about, else the error itself, else the first field to fill in.
     const focus = error ? v.errorField ?? "err" : found?.length && pick ? "user" : "host";
@@ -468,7 +525,7 @@ ${brand ? `<details data-brandbox style="margin-top:14px"${v.errorField === "bra
 <details><summary>Where do I find the camera account?</summary>${howTo}</details>
 <details><summary>Advanced</summary><label class="check"><input type="checkbox" name="selfManaged" value="yes"${plan === "self" ? " checked" : ""}> <span>Use my own QoreChain wallet. You pay the network fees with your own test-network tokens.</span></label></details>
 </form>
-${this.d.discover ? `<form method="post" action="/setup/camera">${hidden("_csrf", csrf)}${hidden("action", "rescan")}<button class="secondary">Search my network again</button></form>` : ""}</div>`;
+${this.d.discover ? `<form method="post" action="/setup/camera" id="rescan">${hidden("_csrf", csrf)}${hidden("action", "rescan")}${list ? "" : `<button class="secondary">Search my network</button>`}</form>` : ""}</div>`;
   }
 
   private renderPicture(csrf: string): string {

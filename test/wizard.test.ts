@@ -445,12 +445,43 @@ describe("wizard: any camera (find, brand, link)", () => {
     assert.doesNotMatch(skip.html!, /No camera answered|Searching/);
     const re = await w.post("/setup/camera", { action: "rescan", _csrf: "x", _base: "http://192.168.1.229:8080" });
     assert.equal(re.redirect, "/setup");
-    assert.equal(searches, 2);
+    assert.equal(searches, 1, "one pass at a time");
+    // Pass 1 finds nothing, pass 2 (asked by the rescan) finds the sleeping C210: the page waits for one pass.
     release(Object.assign([] as FoundCamera[], { searched: ["192.168.1", "192.168.0", "192.168.2", "192.168.3"], network: "192.168.0.0/21" }));
     await new Promise((r) => setTimeout(r, 10));
-    assert.equal(w.refreshFor("camera"), undefined);
+    assert.equal(w.refreshFor("camera"), undefined, "the rescan waited for one pass");
     const h2 = await w.render("camera", "x", "http://192.168.1.229:8080");
     assert.match(h2, /We searched 192\.168\.0\.1 to 192\.168\.3\.254 and no camera answered\./);
+    assert.equal(searches, 2, "the rescan asked for a second pass");
+    release(Object.assign([{ ip: "192.168.2.53", ports: [554, 2020], onvif: true, name: "C210", hardware: "C210", brand: "tapo" }] as FoundCamera[], { searched: ["192.168.1"] }));
+    await new Promise((r) => setTimeout(r, 10));
+    await w.post("/setup/camera", { action: "rescan", _csrf: "x", _base: "http://192.168.1.229:8080" });
+    release(Object.assign([{ ip: "192.168.1.162", ports: [8554], onvif: true, name: "IPCAM" }] as FoundCamera[], { searched: ["192.168.1"] }));
+    await new Promise((r) => setTimeout(r, 10));
+    const h3 = await w.render("camera", "x", "http://192.168.1.229:8080");
+    assert.match(h3, /Camera at 192\.168\.1\.162 · IPCAM[\s\S]*Camera at 192\.168\.2\.53 · C210/, "cameras from every pass stay in the list");
+    assert.match(h3, /<span id="cams"[^>]*>Cameras on your network<\/span><button form="rescan"[^>]*>Search again<\/button>/, "Search again next to the list");
+    assert.match(h3, /<form method="post" action="\/setup\/camera" id="rescan">/);
+  });
+
+  it("searches in the background from the start: three passes, cameras from all of them", async () => {
+    const paths = dataPaths(mkdtempSync(join(tmpdir(), "qw-any-")));
+    ensureDirs(paths);
+    const passes: FoundCamera[][] = [[{ ip: "192.168.1.162", ports: [8554], onvif: false }], [], [{ ip: "192.168.2.53", ports: [2020], onvif: true, brand: "tapo" }]];
+    let n = 0;
+    const w = new Wizard({
+      paths, chain: mockChain().chain, sponsor: () => { throw new Error("no sponsor"); }, diskFree: () => 500e9,
+      snapshot: async () => ({ ok: true, jpeg: JPEG, info: {} }),
+      discover: async () => passes[n++] ?? [],
+    });
+    w.prescan();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(n, 3);
+    const html = await w.render("camera", "x", "http://192.168.1.229:8080");
+    assert.match(html, /Camera at 192\.168\.1\.162/);
+    assert.match(html, /Camera at 192\.168\.2\.53/);
+    assert.match(html, /value="192\.168\.2\.53" data-brand="tapo" checked/, "the camera with a known brand is preselected");
+    assert.equal(n, 3, "a fresh result: no new pass when the screen opens");
   });
 
   it("a camera that is there but silent is not called absent (run 1, 28 Nov)", async () => {

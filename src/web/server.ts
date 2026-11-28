@@ -497,6 +497,8 @@ if (process.argv[1] && /server\.(ts|js)$/.test(process.argv[1])) {
     registryCheck: (registry) => fetchRegistryCheck(registry, undefined, DASHBOARD_CHECK_MS),
     cameraCheck: (host, port) => cameraReachable(host, port),
   });
+  // Search the home network from the start, so the camera list is ready at the camera step.
+  if (!isSetupDone(paths)) wizard.prescan();
   createServer({ requestTimeout: 60_000, headersTimeout: 20_000 }, handler).listen(port, host, () => {
     const at = new Date().toISOString();
     console.log(`${at} QoreWitness dashboard on ${host}:${port}`);
