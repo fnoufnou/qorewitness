@@ -555,7 +555,7 @@ describe("wizard: any camera (find, brand, link)", () => {
     const t = wiz();
     const html = await t.w.render("camera", "x", "http://192.168.1.228:8080");
     assert.match(html, /Upper and lower case count\./);
-    assert.match(html, /id="password" name="password" type="password" autocomplete="new-password"/);
+    assert.match(html, /id="password" name="password" type="password" aria-required="true" autocomplete="new-password"/);
   });
 
   it("puts the focus on the first field to fill in, or on the field an error is about (WCAG 3.3.1, 2.4.3)", async () => {
@@ -569,10 +569,25 @@ describe("wizard: any camera (find, brand, link)", () => {
     const consent = (await t.w.post("/setup/camera", { action: "test", found: "192.168.1.20", brand: "tapo", user: "Dogcam", password: "secret12" })).html!;
     assert.match(consent, /id="consent"[^>]* autofocus aria-invalid="true"/);
     const brand = (await t.w.post("/setup/camera", { action: "test", found: "192.168.1.20", user: "Dogcam", password: "secret12", consent: "yes" })).html!;
-    assert.match(brand, /<select id="brand" name="brand" data-brand autofocus aria-invalid="true"/);
+    assert.match(brand, /<select id="brand" name="brand" data-brand aria-required="true" autofocus aria-invalid="true"/);
     assert.match(renderClaimCode(), /id="code"[^>]* autofocus/);
     assert.match(renderClaimCode("This code is not right."), /autofocus aria-invalid="true" aria-describedby="err"/);
     assert.match(renderLogin(), /id="pw"[^>]* autofocus/);
+  });
+
+  it("marks the required fields, and the picked camera's address is the placeholder (Pieter, 28 Nov)", async () => {
+    const t = wiz();
+    const html = await t.w.render("camera", "x", "http://192.168.1.228:8080");
+    assert.match(html, /Fields with \* are required\./);
+    for (const id of ["brand", "user", "password", "consent"]) assert.match(html, new RegExp(`id="${id}"[^>]*aria-required="true"`), id);
+    assert.match(html, /Camera account name<span aria-hidden="true"> \*<\/span>/);
+    assert.match(html, /id="host"[^>]*placeholder="192\.168\.1\.20"/, "the preselected camera");
+  });
+
+  it("the source fingerprint leaves out the estimated frame rate (run 1: the C210 got a warning every minute)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const src = readFileSync("src/agent/source.ts", "utf8");
+    assert.doesNotMatch(src, /r_frame_rate/);
   });
 
   it("a picked camera and a brand give the vendor link, name and password typed only", async () => {
@@ -607,7 +622,7 @@ describe("wizard: any camera (find, brand, link)", () => {
   it("after a failed test the tick and the typed password stay, the password never in the page", async () => {
     const t = wiz({ ok: false, kind: "unreachable", message: "The camera does not respond.", detail: "" });
     const r = await t.w.post("/setup/camera", { action: "test", host: "192.168.2.53", brand: "tapo", user: "dogcam", password: "s3cret-pass", consent: "yes" });
-    assert.match(r.html!, /name="consent" value="yes" checked/);
+    assert.match(r.html!, /name="consent" value="yes" aria-required="true" checked/);
     assert.match(r.html!, /Leave empty to use the password you typed/);
     assert.doesNotMatch(r.html!, /s3cret-pass/);
     await t.w.post("/setup/camera", { action: "test", host: "192.168.2.53", brand: "tapo", user: "dogcam", password: "", consent: "yes" });
@@ -615,7 +630,7 @@ describe("wizard: any camera (find, brand, link)", () => {
     await t.w.post("/setup/camera", { action: "test", host: "192.168.2.54", brand: "tapo", user: "dogcam", password: "", consent: "yes" });
     assert.ok(!t.urls.some((u) => u.includes("192.168.2.54") && u.includes("s3cret-pass")), "another address does not get the old password");
     const v = await t.w.post("/setup/camera", { action: "test", host: "192.168.2.53", brand: "tapo", user: "dogcam", password: "x", consent: "" });
-    assert.doesNotMatch(v.html!, /name="consent" value="yes" checked/);
+    assert.doesNotMatch(v.html!, /name="consent" value="yes" aria-required="true" checked/);
   });
 
   it("an unsupported video format is a plain error", async () => {

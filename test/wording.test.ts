@@ -125,6 +125,6 @@ describe("wording: sound in the setup", () => {
     ensureDirs(paths);
     const w = new Wizard({ paths, chain: mockChain().chain, sponsor: () => { throw new Error("x"); }, snapshot: async () => ({ ok: false, kind: "unknown", message: "", detail: "" }) });
     const html = await w.render("camera", "x");
-    assert.match(html, /My camera films my own property\.<\/span><\/label>\n<p class="hint">Clips keep sound when your camera's microphone is on\. You can switch it off in your camera's app at any time\.<\/p>/);
+    assert.match(html, /My camera films my own property\.<span aria-hidden="true"> \*<\/span><\/span><\/label>\n<p class="hint">Clips keep sound when your camera's microphone is on\. You can switch it off in your camera's app at any time\.<\/p>/);
   });
 });

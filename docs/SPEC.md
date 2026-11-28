@@ -46,7 +46,7 @@ A segment with `sha3_256` in the receipt uses the spec/3 form. A segment without
 | durationMs | 4 | segment length in milliseconds, big-endian |
 | sourceFp | 32 | SHA-256 of the stream description, or 32 zero bytes if unknown |
 
-The stream description is a `key=value` list sorted by key and joined with `;`: codec, profile, width, height, fps, pixel format and `extradata` (the SHA-256 of the encoder's parameter sets, from `ffprobe -show_data_hash SHA256`). A clip from another camera or a re-encoded clip gets another description.
+The stream description is a `key=value` list sorted by key and joined with `;`: codec, profile, width, height, pixel format and `extradata` (the SHA-256 of the encoder's parameter sets, from `ffprobe -show_data_hash SHA256`). A clip from another camera or a re-encoded clip gets another description. Until 0.6.0-beta.7 the list also held `fps` (the frame rate as ffprobe estimates it). Cameras with a variable frame rate then got a new description every clip, so beta.8 leaves it out. The description is hashed as it is written in the receipt, so old receipts verify as before.
 
 A removed, added, re-ordered or re-timed segment changes every later link. The receipt lists `prevLink` and `link` for every segment, so a verifier can check the whole window.
 

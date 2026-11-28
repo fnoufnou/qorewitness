@@ -1,7 +1,9 @@
 /**
  * Describes a recorded segment for the segment chain: start time, length and a
- * fingerprint of the stream (codec, size, frame rate, pixel format and the
- * encoder's own parameter sets). A clip from another camera, or a re-encoded
+ * fingerprint of the stream (codec, profile, size, pixel format and the
+ * encoder's own parameter sets). No frame rate: ffprobe estimates it per clip, and
+ * a camera with a variable frame rate (Tapo C210 stream2: 24.5, 24.75, 24.8) then
+ * looked like a camera that changed its settings every minute (run 1, 28 Nov). A clip from another camera, or a re-encoded
  * clip, gets another fingerprint. Uses ffprobe. Without ffprobe, or for a file
  * that is not a video, the fingerprint is 32 zero bytes.
  */
@@ -31,7 +33,7 @@ export async function probeSegment(path: string, completedAt: number): Promise<S
   try {
     const { stdout } = await run("ffprobe", [
       "-v", "error", "-select_streams", "v:0", "-show_data_hash", "SHA256",
-      "-show_entries", "stream=codec_name,profile,width,height,r_frame_rate,pix_fmt,extradata_hash:format=duration",
+      "-show_entries", "stream=codec_name,profile,width,height,pix_fmt,extradata_hash:format=duration",
       "-of", "json", path,
     ], { timeout: 30_000 });
     const j = JSON.parse(stdout) as { streams?: Record<string, string | number>[]; format?: { duration?: string } };
@@ -40,7 +42,7 @@ export async function probeSegment(path: string, completedAt: number): Promise<S
     if (s) {
       source = sourceDescription({
         codec: s.codec_name, profile: s.profile, width: s.width, height: s.height,
-        fps: s.r_frame_rate, pix: s.pix_fmt, extradata: s.extradata_hash,
+        pix: s.pix_fmt, extradata: s.extradata_hash,
       });
     }
   } catch {
