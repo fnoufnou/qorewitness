@@ -507,7 +507,15 @@ describe("wizard: any camera (find, brand, link)", () => {
     const small = mk(60e9); // about 2 days of high quality
     await small.w.post("/setup/camera", form);
     assert.equal(small.urls[0], "rtsp://Dogcam:secret12@192.168.2.53:554/stream1", "the test uses high quality");
+    assert.equal(small.urls[1], "rtsp://Dogcam:secret12@192.168.2.53:554/stream2", "then checks the standard stream");
     assert.match(readEnvFile(small.paths.cameraEnv).QW_STREAM_URL, /\/stream2$/, "the recorder gets standard quality");
+    // A camera without a working standard stream keeps high quality (CT 262 stand-in, 28 Nov).
+    const paths3 = dataPaths(mkdtempSync(join(tmpdir(), "qw-any-")));
+    ensureDirs(paths3);
+    const w3 = new Wizard({ paths: paths3, chain: mockChain().chain, sponsor: () => { throw new Error("no sponsor"); }, diskFree: () => 60e9,
+      snapshot: async (u) => (u.endsWith("/stream2") ? { ok: false, kind: "not_found", message: "no", detail: "404" } : { ok: true, jpeg: JPEG, info: {} }) });
+    assert.match((await w3.post("/setup/camera", form)).html!, /Is this your camera/);
+    assert.match(readEnvFile(paths3.cameraEnv).QW_STREAM_URL, /\/stream1$/);
     const html = await small.w.render("camera", "x");
     assert.doesNotMatch(html, /never asks for your passwords/, "no footer line");
   });

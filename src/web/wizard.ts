@@ -343,9 +343,12 @@ export class Wizard {
     // Quality is chosen for the owner: high quality, or standard when high quality fits less than a week on the disk.
     const sb = brandById(cam.brand);
     if (cam.quality === "main" && sb.subPath && !sb.fullLink && proposeRetentionDays(free, "stream1") < 7) {
+      // Only when the camera really sends the standard stream (CT 262, 28 Nov: a camera without it recorded nothing).
       const parsed = parseStreamUrl(url);
-      if (parsed) {
-        url = brandStreamUrl(sb, { host: parsed.host, user: parsed.user, password: parsed.password, quality: "sub" });
+      const subUrl = parsed ? brandStreamUrl(sb, { host: parsed.host, user: parsed.user, password: parsed.password, quality: "sub" }) : undefined;
+      const sub = subUrl ? await this.d.snapshot(subUrl) : undefined;
+      if (subUrl && sub?.ok) {
+        url = subUrl;
         cam.quality = "sub";
       }
     }
