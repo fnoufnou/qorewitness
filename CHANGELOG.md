@@ -4,6 +4,12 @@ Newest first. Dates in UTC. Dependency updates follow the checks in the "Depende
 
 ## Unreleased
 
+## 0.6.0-beta.7 (28 Nov 2026)
+
+- Fix: the Tapo C210 was missed in 3 searches in a row on the home server. A Wi-Fi camera that sleeps can miss a whole pass. The box now searches from the moment it starts (three passes, before the owner reaches the camera step) and keeps every camera that any pass saw. "Search again" adds passes and never clears the list.
+- Setup: "Search again" sits next to "Cameras on your network".
+- Tests: 401 (334 node, 67 Solidity).
+
 ## 0.6.0-beta.6 (28 Nov 2026)
 
 Pieter's third round of notes.
