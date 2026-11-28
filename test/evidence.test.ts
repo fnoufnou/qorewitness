@@ -98,7 +98,9 @@ describe("evidence: zip round trip", () => {
     assert.match(cert, /qorewitness\.fnoufnou\.com\/verifier\.html/);
     assert.match(cert, /3 clips checked against their receipts/);
     const howto = Buffer.from(await files.find((x) => x.name === "HOW-TO-CHECK.txt")!.bytes()).toString();
-    assert.equal((howto.match(/^Step \d\./gm) ?? []).length, 3);
+    assert.equal((howto.match(/^\d\. /gm) ?? []).length, 3);
+    assert.match(howto, /Drop evidence-[^ ]+\.zip on the page, as it is/, "names the file to drop");
+    assert.doesNotMatch(howto, /does not leave your device/, "no privacy line for the receiver (Pieter, 28 Nov)");
     // An independent reader agrees.
     const dir = mkdtempSync(join(tmpdir(), "qw-ev-zip-"));
     writeFileSync(join(dir, "e.zip"), buf);

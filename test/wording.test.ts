@@ -55,7 +55,8 @@ describe("wording: dashboard and done page", () => {
     const html = dashboardPage({ status: { ...base, latest: [a] }, health: { level: "ok", title: "Sealing OK." }, csrf: "x" });
     assert.match(html, /<time data-local datetime="2026-11-22T06:57:52\.000Z" data-end="2026-11-22T06:59:51\.000Z">/);
     assert.match(html, /2 minutes of video · 68 MB/);
-    assert.match(html, /rather than by e-mail/);
+    assert.match(html, /Share it with the person or organisation you choose/);
+    assert.doesNotMatch(html, /insurer, the police or a lawyer/);
     assert.equal(sizeText(338_813_060), "339 MB");
     assert.equal(sizeText(2.4e9), "2.4 GB");
   });

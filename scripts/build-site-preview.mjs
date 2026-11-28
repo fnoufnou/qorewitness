@@ -504,7 +504,7 @@ const INSTALL_HERE = `curl -fsSL https://raw.githubusercontent.com/fnoufnou/qore
 const whereTab = (id, title, sub, on = false) => `<button type="button" role="tab" id="tab-${id}" aria-controls="path-${id}" aria-selected="${on}"${on ? "" : ' tabindex="-1"'}><b>${title}</b><small>${sub}</small></button>`;
 const panel = (id, title, inner) => `<div class="path-panel" id="path-${id}" role="tabpanel" aria-labelledby="tab-${id}" tabindex="0"><h4>${title}</h4>${inner}</div>`;
 const pathLinux = panel("linux", "Raspberry Pi or Linux computer", `<ol class="plain path-steps">
-<li><b>New Raspberry Pi?</b> Install <a href="https://www.raspberrypi.com/software/">Raspberry Pi Imager</a> on your laptop and choose <b>Raspberry Pi OS Lite (64-bit)</b>. In its settings, choose a user name and password, enter your Wi-Fi (or use a cable) and switch on <b>SSH</b>. Write it straight to your USB SSD, connect the SSD to the Pi and start it. A Pi 5 and most Pi 4 boards start from a USB SSD without an SD card.</li>
+<li><b>New Raspberry Pi?</b> Install <a href="https://www.raspberrypi.com/software/">Raspberry Pi Imager</a> on your laptop. Choose your Pi, then <b>Raspberry Pi OS (other)</b> and <b>Raspberry Pi OS Lite (64-bit)</b>. In its settings, choose a user name and password, enter your Wi-Fi (or use a cable) and switch on <b>SSH</b>. Write it to a USB SSD or a microSD card, connect it to the Pi and start it.</li>
 <li>Find the IP address of the computer in your router app.</li>
 <li>Open a terminal on your laptop. On a Mac, press Cmd and Space, type <b>Terminal</b> and press Enter. On Windows, press the Windows key, type <b>PowerShell</b> and press Enter.</li>
 <li>Paste this line. Replace <code>USER</code> with the user name of the computer and <code>IP-ADDRESS</code> with its IP address. Press Enter.
@@ -788,7 +788,7 @@ ${head("Prove a video", "Share a video, and let anyone confirm it's the original
 <ol class="plain" style="margin-top:16px">
 <li>Open your dashboard.</li>
 <li>Press <b>Download</b> next to the time you need, or press <b>Save evidence</b> and pick a time range.</li>
-<li>You get one evidence file with the video and its receipts. It is usually too large for an e-mail attachment, so share it with a link from your cloud drive, such as OneDrive, Google Drive, iCloud Drive or WeTransfer, and send that link to whoever needs it, such as an insurer or a lawyer.</li>
+<li>You get one evidence file with the video and its receipts. Share it with the person or organisation you choose, for example with a link from your cloud drive. They check it at <a href="verifier.html">QoreWitness Verify</a>.</li>
 </ol>
 <div class="pair">${phone("dashboard-phone", ALT.dashPhone, "Download next to a time")}${phone("evidence-phone", ALT.evidence, "Or pick a time range")}</div>
 <p>Do this in good time, because QoreWitness keeps about two weeks of video.</p>

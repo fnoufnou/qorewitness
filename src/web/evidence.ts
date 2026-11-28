@@ -334,36 +334,29 @@ export async function planEvidence(o: PlanOptions): Promise<EvidencePlan> {
   const when = new Date(now);
   for (const [name, r] of usedReceipts) entries.push(memEntry(`receipts/${name}`, JSON.stringify(r, null, 2) + "\n", when));
   entries.push(memEntry("certificate.html", cert, when));
-  entries.push(memEntry("HOW-TO-CHECK.txt", howTo(clips.length), when));
+  const zipName = `evidence-${o.device.replace(/[^a-z0-9-]/gi, "")}-${tag(o.fromMs, tz)}.zip`;
+  entries.push(memEntry("HOW-TO-CHECK.txt", howTo(clips.length, zipName), when));
   const zipBytes = zipLength(entries);
   const max = o.maxBytes ?? MAX_ZIP_BYTES;
   const tooLarge = zipBytes > max;
   if (tooLarge) problems.unshift(`This is ${(zipBytes / 1e9).toFixed(1)} GB. The limit is ${(max / 1e9).toFixed(1)} GB. Pick a shorter time range.`);
-  const zipName = `evidence-${o.device.replace(/[^a-z0-9-]/gi, "")}-${tag(o.fromMs, tz)}.zip`;
   return { clips, problems, leftOut, notSealed, coveredMs, rangeMs, zipBytes, tooLarge, zipName, entries: tooLarge ? [] : entries };
 }
 
-function howTo(n: number): string {
-  return `HOW TO CHECK THIS EVIDENCE
-=========================
+function howTo(n: number, zipName: string): string {
+  return `HOW TO CHECK THIS VIDEO
+======================
 
-This evidence file (a ZIP) holds ${n} original video clip${n === 1 ? "" : "s"} from a camera sealed by QoreWitness, their receipts and a certificate.
+This ZIP file (${zipName}) holds ${n} original video clip${n === 1 ? "" : "s"} sealed by QoreWitness.
 
-Step 1. Open QoreWitness Verify
-  Go to ${VERIFIER_URL}
-  (You need an internet connection. Your video does not leave your device.)
-
-Step 2. Press "Choose files" and pick this evidence file
-  Or drop it on the page. Do not unpack it first. The check starts by itself.
-
-Step 3. Read the big result
-  Green "Original": the video is unchanged since it was recorded.
-  Orange: unchanged, but read the notes.
-  Red: the video was changed after it was sealed, or it cannot be confirmed.
-  Press "Print this result" to keep a copy for a file.
+1. Go to ${VERIFIER_URL}
+2. Drop ${zipName} on the page, as it is. Do not unpack it. The check starts by itself.
+3. Read the result.
+   Green "Original": the video is unchanged since it was recorded.
+   Orange: unchanged, read the notes.
+   Red: the video was changed after it was sealed, or it cannot be confirmed.
 
 To watch the video, open the files in the "clips" folder with any video player.
-To read or print the certificate, open certificate.html in a browser.
 `;
 }
 
@@ -390,7 +383,7 @@ export function parseRange(f: Record<string, string>, nowMs: number): Range | un
 
 export function evidenceForm(csrf: string): string {
   return `<div class="card"><h2 style="margin-top:0">Save evidence</h2>
-<p>Get one file with the original video of a time you pick, ready to give to an insurer, the police or a lawyer. Up to 60 minutes at a time.</p>
+<p>Get one file with the original video of a time you pick, to share with anyone you choose. Up to 60 minutes at a time.</p>
 <form id="evf" method="post" action="/evidence/check">${hidden("_csrf", csrf)}${hidden("tz", "0")}
 <div class="facts" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
 <div><label for="evd" style="margin-top:0">Date</label><input id="evd" type="date" name="date"></div>

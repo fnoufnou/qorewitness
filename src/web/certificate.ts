@@ -91,7 +91,7 @@ ${c.leftOut || c.uncoveredMinutes >= 1 ? `<p class="fine" style="border:0;margin
 <p>It does not prove who owns the camera. The recording time comes from the clock of the QoreWitness computer. QoreWitness is in beta on the QoreChain test network, which can be reset, and a seal is not a legal timestamp.</p></div>
 </div>
 <h2>How to check it</h2>
-<p>Open <a href="${VERIFIER_URL}">${VERIFIER_URL}</a> (QoreWitness Verify), press <b>Choose files</b> and pick this evidence file, or drop it on the page. The check runs in your browser. The video does not leave your device. See HOW-TO-CHECK.txt in the ZIP.</p>
+<p>Open <a href="${VERIFIER_URL}">${VERIFIER_URL}</a> (QoreWitness Verify), and drop the ZIP file on the page, as it is. The check starts by itself.</p>
 <a class="btn noprint" href="#" onclick="window.print();return false">Print this page</a>
 <div class="fine"><strong>Technical details.</strong> Chain ${esc(c.chainId ?? "")} (QoreChain test network). Registry ${esc(c.registry ?? "")}. Account ${esc(c.owner ?? "")}. Camera id ${esc(c.deviceId ?? "")}. Camera key fingerprint ${esc(c.keyFingerprint ?? "")}. Signature ML-DSA-87 over a Merkle root of SHA-256 links, file fingerprints SHA-256 and SHA3-256.
 <table><thead><tr><td>File</td><td>Start</td><td>Length</td><td>Block</td></tr></thead><tbody>${rows}</tbody></table></div>
