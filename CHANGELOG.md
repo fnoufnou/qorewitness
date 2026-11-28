@@ -4,6 +4,10 @@ Newest first. Dates in UTC. Dependency updates follow the checks in the "Depende
 
 ## Unreleased
 
+## 0.6.0-beta.5 (28 Nov 2026)
+
+- Fix: on a small disk the setup switched to standard quality without checking that the camera sends that stream. A camera without it recorded nothing (found on the own-wallet end-to-end test on CT 262). The setup now tests the standard stream first and keeps high quality when it does not answer.
+
 ## 0.6.0-beta.4 (28 Nov 2026)
 
 Second round of fixes from the first C210 install run. Install line pinned to this tag. The tag v0.6.0-beta.3 has the same code but no image: one test assumed a large disk and failed in CI (fixed).
