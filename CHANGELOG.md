@@ -4,6 +4,16 @@ Newest first. Dates in UTC. Dependency updates follow the checks in the "Depende
 
 ## Unreleased
 
+## 0.6.0-beta.6 (28 Nov 2026)
+
+Pieter's third round of notes.
+
+- Dashboard: the latest picture of the camera (one frame of the newest finished clip, at most once a minute, login needed).
+- Setup forms: the focus goes to the first field to fill in, or to the field an error is about. That field gets aria-invalid and points to the error (WCAG 2.4.3, 3.3.1). Pairing code, password and login fields too.
+- Evidence: share wording without "an insurer, the police or a lawyer". HOW-TO-CHECK.txt names the ZIP to drop and has no privacy line for the receiver. The certificate says the same.
+- Site, Get started: Raspberry Pi OS Lite (64-bit) is under "Raspberry Pi OS (other)" in Raspberry Pi Imager. Shorter Pi step (USB SSD or microSD card).
+- Tests: 400 (333 node, 67 Solidity).
+
 ## 0.6.0-beta.5 (28 Nov 2026)
 
 - Fix: on a small disk the setup switched to standard quality without checking that the camera sends that stream. A camera without it recorded nothing (found on the own-wallet end-to-end test on CT 262). The setup now tests the standard stream first and keeps high quality when it does not answer.
