@@ -4,6 +4,12 @@ Newest first. Dates in UTC. Dependency updates follow the checks in the "Depende
 
 ## Unreleased
 
+## 0.6.0-beta.9 (28 Nov 2026)
+
+- Dashboard: update check. Once a day, and when the owner presses "Check for updates", the box reads `version.json` from the site. Only the version number is used: the update commands are built in the box from fixed templates. A newer version shows "QoreWitness X is available" with one command to copy (the install line, or the Compose commands for NAS, Windows and Mac). The box does not update itself: that needs full Docker access and is on the roadmap.
+- Site: `version.json` with the current release.
+- Tests: 407 (340 node, 67 Solidity).
+
 ## 0.6.0-beta.8 (28 Nov 2026)
 
 - Fix: every seal of the Tapo C210 (standard quality) showed the warning "part of the video is missing, or the camera restarted". ffprobe estimates the frame rate per clip (24.5, 24.75, 24.8 on a variable frame rate), and the frame rate was part of the stream description. The description now holds codec, profile, size, pixel format and the encoder's parameter sets. Old receipts verify as before (the description is hashed as written).
