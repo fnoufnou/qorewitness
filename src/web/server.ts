@@ -32,6 +32,7 @@ import { cameraReachable, latestFrame, snapshot, streamEndpoint } from "./camera
 import { discoverCameras, lanRanges } from "./discover.js";
 import { evidenceForm, evidencePage, parseRange, planEvidence, writeZip } from "./evidence.js";
 import { CSP, esc, layout } from "./html.js";
+import { UPDATE_EVERY_MS, currentVersion, fetchLatestVersion, isNewer, updateCommands, type UpdateView } from "./update.js";
 import { SponsorClient, type SponsorAnswer } from "./sponsor.js";
 import {
   boxHealth, cameraStale, collectStatus, daysText, health, RECEIPT_NAME, sealResetSeen, sponsorFacts, type BoxHealth, type LocalStatus,
@@ -63,6 +64,8 @@ export interface ServerOptions {
   cameraCheck?: (host: string, port: number) => Promise<boolean>;
   /** Latest picture for the dashboard (default: one frame of the newest finished clip). */
   frame?: (segmentDir: string) => Promise<Buffer | undefined>;
+  /** Newest released version (default: none, so tests stay offline). The server passes fetchLatestVersion. */
+  latestVersion?: () => Promise<string | undefined>;
   /** Longest wait for each outside check (default DASHBOARD_CHECK_MS). */
   checkTimeoutMs?: number;
   now?: () => number;
@@ -184,6 +187,7 @@ export interface DashboardView {
   balanceUqor?: number;
   retentionDays?: number;
   csrf?: string;
+  update?: UpdateView;
 }
 
 /**
@@ -205,7 +209,14 @@ export function dashboardPage(v: DashboardView): string {
     : "Covered during beta testing";
   const camera = s.newestSegmentAgeSeconds === undefined ? "no video yet" : s.newestSegmentAgeSeconds <= 300 ? "online" : `no video for ${Math.round(s.newestSegmentAgeSeconds / 60)} min`;
   const tech = s.latest.filter((a) => a.txHash).map((a) => `${esc(utcTime(a.windowStart))}: <a href="${EXPLORER}/tx/${esc(a.txHash)}" rel="noreferrer" target="_blank">block ${esc(a.blockNumber ?? "")}</a>, ${esc(a.segments)} clips, <a href="/receipts/${encodeURIComponent(a.file)}" download>receipt</a>`).join("<br>");
+  const u = v.update;
+  const newer = u?.latest && isNewer(u.latest, u.current) ? u.latest : undefined;
+  const cmds = newer ? updateCommands(newer, u!.installer) : [];
+  const updateCard = newer && cmds.length ? `<div class="card" role="status"><strong>QoreWitness ${esc(newer)} is available.</strong> You have ${esc(u!.current)}.
+<details style="margin-top:8px"><summary>Update</summary><p>${u!.installer ? "On the QoreWitness computer, paste:" : "In the qorewitness folder on the QoreWitness computer, paste:"}</p><pre class="mono" id="upd" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(cmds.join("\n"))}</pre><button type="button" class="secondary" data-copy="upd">Copy</button>${u!.installer ? "" : `<p class="hint">On Windows, type curl.exe instead of curl.</p>`}<p class="hint">Your camera, keys and seals stay. Recording pauses for about a minute.</p></details></div>` : "";
+  const versionLine = u ? `<div class="card"><p class="muted" style="margin:0 0 8px">QoreWitness ${esc(u.current)}${u.result === "latest" && !newer ? ". You have the latest version." : ""}${u.result === "failed" ? ". The update check did not work. Try again later." : ""}</p>${v.csrf ? `<form method="post" action="/update/check" style="margin:0"><input type="hidden" name="_csrf" value="${esc(v.csrf)}"><button class="secondary" style="margin:0">Check for updates</button></form>` : ""}</div>` : "";
   return `<div class="status ${h.level}" role="status"><span class="dot"></span><div><strong>${esc(h.title)}</strong>${h.action ? `<p>${esc(h.action)}</p>` : ""}</div></div>
+${updateCard}
 <div class="facts">
 <div><b>Camera</b>${esc(camera)}</div>
 <div><b>Last seal</b>${s.lastAnchorAgeSeconds === undefined ? "none yet" : `${esc(Math.max(0, Math.round(s.lastAnchorAgeSeconds / 60)))} min ago`}</div>
@@ -218,6 +229,7 @@ ${s.segmentFiles >= 2 ? `<figure class="card" style="margin:16px 0"><img class="
 <details><summary>Details</summary><p class="mono">${tech}${tech ? "<br>" : ""}Receipts ${esc(s.receipts)}, waiting windows ${esc(s.pendingWindows)}, open segments ${esc(s.openSegments)}, clips on disk ${esc(s.segmentFiles)}<br>
 ${v.balanceUqor !== undefined ? `Balance ${esc((v.balanceUqor / 1e6).toFixed(2))} test QOR<br>` : ""}${v.info ? `Account ${esc(v.info.qor1)}<br>Owner ${esc(v.info.owner)}<br>Device id ${esc(v.info.deviceId)}<br>Camera key ${esc(v.info.keyFingerprint)} (ML-DSA-87)<br>Registry <a href="${EXPLORER}/address/${esc(v.info.registry)}" rel="noreferrer" target="_blank">${esc(v.info.registry)}</a>` : ""}</p></details></div>
 ${v.csrf ? `<details class="card"><summary>Pick another time</summary>${evidenceForm(v.csrf)}</details>` : ""}
+${versionLine}
 ${v.csrf ? `<form method="post" action="/logout"><input type="hidden" name="_csrf" value="${esc(v.csrf)}"><button class="secondary">Log out</button></form>` : ""}`;
 }
 
@@ -248,9 +260,24 @@ export function createHandler(o: ServerOptions) {
   const resetCheck = cached(60 * 60_000, now, (registry: string) => ask(() => o.registryCheck!(registry)));
   // One picture per minute at most: ffmpeg reads one frame of the newest finished clip.
   const frameCheck = cached(60_000, now, (dir: string) => (o.frame ?? latestFrame)(dir));
+  // Update check: once a day, and when the owner presses "Check for updates".
+  const current = currentVersion(appDir);
+  const upd: { latest?: string; at?: number } = {};
+  async function checkUpdate(force: boolean): Promise<boolean> {
+    if (!o.latestVersion) return false;
+    if (!force && upd.at !== undefined && now() - upd.at < UPDATE_EVERY_MS) return true;
+    upd.at = now();
+    try {
+      const v = await within(checkMs, o.latestVersion());
+      if (v) upd.latest = v;
+      return Boolean(v);
+    } catch {
+      return false;
+    }
+  }
   const camCheck = cached(60_000, now, (e: { host: string; port: number }) => ask(() => o.cameraCheck!(e.host, e.port)));
 
-  async function dashboard(res: ServerResponse, csrf: string, json: boolean) {
+  async function dashboard(res: ServerResponse, csrf: string, json: boolean, result?: string) {
     const info = readAccountInfo(p);
     const camEnv = readEnvFile(p.cameraEnv);
     const device = info?.device ?? camEnv.QW_DEVICE ?? "camera";
@@ -271,6 +298,7 @@ export function createHandler(o: ServerOptions) {
       o.cameraCheck && cam && cameraStale(status, setupAgeSeconds) ? camCheck(`${cam.host}:${cam.port}`, cam) : undefined,
       o.sponsorStatus && info?.plan === "sponsored" ? sponsorCheck(`${info.deviceId}|${info.owner}`, info) : undefined,
       o.registryCheck && registry ? resetCheck(registry, registry) : undefined,
+      checkUpdate(false),
     ]);
     const h = boxHealth(status, {
       windowSeconds, plan: info?.plan, balanceUqor: bal, setupAgeSeconds, qor1: info?.qor1, cameraReachable: reachable,
@@ -278,7 +306,9 @@ export function createHandler(o: ServerOptions) {
       networkReset: chk ? sealResetSeen(chk, status.latest[0]?.blockNumber) : undefined,
     });
     if (json) return send(res, 200, "application/json", JSON.stringify({ ...status, health: h, plan: info?.plan, balanceUqor: bal }));
-    return html(res, 200, device, dashboardPage({ status, health: h, info, balanceUqor: bal, retentionDays: Number(camEnv.QW_RETENTION_DAYS ?? 14), csrf }), { refresh: 60, wide: true, evidence: true });
+    return html(res, 200, device, dashboardPage({ status, health: h, info, balanceUqor: bal, retentionDays: Number(camEnv.QW_RETENTION_DAYS ?? 14), csrf,
+      update: { current, latest: upd.latest, checkedAt: upd.at, installer: Boolean(process.env.QW_UI_PUBLIC_URL), result: result === "latest" || result === "failed" ? result : undefined },
+    }), { refresh: 60, wide: true, evidence: true });
   }
 
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -405,7 +435,11 @@ export function createHandler(o: ServerOptions) {
     if (path === "/setup" || path.startsWith("/setup/")) {
       return html(res, 404, "Setup finished", `<div class="card"><h1>Setup is finished</h1><p>QoreWitness is set up. Changes to the camera come in a later version.</p><a class="btn" href="/">Open my dashboard</a></div>`);
     }
-    if (req.method === "GET" && path === "/") return dashboard(res, csrf, false);
+    if (req.method === "GET" && path === "/") return dashboard(res, csrf, false, url.searchParams.get("update") ?? undefined);
+    if (req.method === "POST" && path === "/update/check") {
+      const ok = await checkUpdate(true);
+      return redirect(res, `/?update=${ok ? "latest" : "failed"}`);
+    }
     if (req.method === "GET" && path === "/api/status") return dashboard(res, csrf, true);
     if (req.method === "GET" && path === "/latest.jpg") {
       const device = readAccountInfo(p)?.device ?? readEnvFile(p.cameraEnv).QW_DEVICE ?? "camera";
@@ -496,6 +530,7 @@ if (process.argv[1] && /server\.(ts|js)$/.test(process.argv[1])) {
     sponsorStatus: (deviceId, owner) => new SponsorClient(undefined, fetch, DASHBOARD_CHECK_MS).status(deviceId, owner),
     registryCheck: (registry) => fetchRegistryCheck(registry, undefined, DASHBOARD_CHECK_MS),
     cameraCheck: (host, port) => cameraReachable(host, port),
+    latestVersion: () => fetchLatestVersion(),
   });
   // Search the home network from the start, so the camera list is ready at the camera step.
   if (!isSetupDone(paths)) wizard.prescan();

@@ -1163,6 +1163,8 @@ if (live) {
   if (existsSync(built)) copyFileSync(built, join(root, "verifier.html"));
   else console.warn("web/verifier/dist/index.html is missing: run pnpm build:verifier first");
   const urls = ["", ...PAGES.filter((f) => f !== "index.html"), "verifier.html"];
+  // The newest version, for the update check of the boxes (src/web/update.ts reads only "version").
+  writeFileSync(join(root, "version.json"), JSON.stringify({ version: TAG.replace(/^v/, "") }) + "\n");
   writeFileSync(join(root, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${SITE}/${u}</loc></url>`).join("\n")}
