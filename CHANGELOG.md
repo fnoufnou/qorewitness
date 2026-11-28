@@ -4,6 +4,13 @@ Newest first. Dates in UTC. Dependency updates follow the checks in the "Depende
 
 ## Unreleased
 
+## 0.6.0-beta.8 (28 Nov 2026)
+
+- Fix: every seal of the Tapo C210 (standard quality) showed the warning "part of the video is missing, or the camera restarted". ffprobe estimates the frame rate per clip (24.5, 24.75, 24.8 on a variable frame rate), and the frame rate was part of the stream description. The description now holds codec, profile, size, pixel format and the encoder's parameter sets. Old receipts verify as before (the description is hashed as written).
+- Setup: required fields have a * and aria-required. A picked camera shows its address in the address field as the example.
+- Dashboard: network fees "Covered during beta testing".
+- Tests: 403 (336 node, 67 Solidity).
+
 ## 0.6.0-beta.7 (28 Nov 2026)
 
 - Fix: the Tapo C210 was missed in 3 searches in a row on the home server. A Wi-Fi camera that sleeps can miss a whole pass. The box now searches from the moment it starts (three passes, before the owner reaches the camera step) and keeps every camera that any pass saw. "Search again" adds passes and never clears the list.
