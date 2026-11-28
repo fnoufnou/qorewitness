@@ -303,14 +303,15 @@ export class Wizard {
       const password = form.password || keep || "";
       if (form.password) this.lastPassword = { host, user, password: form.password };
       const values: CameraFormValues = { host, user, brand: form.brand ?? "", link: form.link ?? "", consent: form.consent === "yes", hasPassword: password !== "" };
-      const fail = async (msg: string) => ({ html: await this.renderCameraForm(csrf, msg, values) });
-      if (!CAMERA_BRANDS.some((b) => b.id === values.brand)) return fail("Pick the brand of your camera. Not in the list? Pick Other camera.");
-      if (form.consent !== "yes") return fail("Please confirm that your camera films your own property: tick \"My camera films my own property\".");
+      const fail = async (msg: string, errorField: CameraFormValues["errorField"]) => ({ html: await this.renderCameraForm(csrf, msg, { ...values, errorField }) });
+      if (!CAMERA_BRANDS.some((b) => b.id === values.brand)) return fail("Pick the brand of your camera. Not in the list? Pick Other camera.", "brand");
+      if (form.consent !== "yes") return fail("Please confirm that your camera films your own property: tick \"My camera films my own property\".", "consent");
       const brand = brandById(values.brand);
       try {
         url = brandStreamUrl(brand, { host, user: values.user, password, link: values.link, quality: "main" });
       } catch (e) {
-        return fail(e instanceof Error ? e.message : "Check the camera details.");
+        const m = e instanceof Error ? e.message : "Check the camera details.";
+        return fail(m, /camera link/.test(m) ? "link" : /name and the password/.test(m) ? "user" : "host");
       }
       const label = readAccountInfo(this.d.paths)?.device ?? s.camera?.label ?? DEFAULT_LABEL;
       const shownHost = brand.fullLink ? (parseStreamUrl(url)?.host ?? "") : host;
@@ -335,7 +336,7 @@ export class Wizard {
       const b = brandById(cam.brand);
       const hint = result.kind === "no_video" || result.kind === "busy" ? b.notes[0] : undefined;
       const msg = cam.brand === "tapo" && hint ? `${result.message} ${hint}` : result.message;
-      return { html: await this.renderCameraForm(csrf, msg, { host: cam.host, user: cam.user, brand: cam.brand ?? "", link: "", consent: true, hasPassword: this.lastPassword?.host === cam.host && this.lastPassword?.user === cam.user }, result.detail) };
+      return { html: await this.renderCameraForm(csrf, msg, { host: cam.host, user: cam.user, brand: cam.brand ?? "", link: "", consent: true, hasPassword: this.lastPassword?.host === cam.host && this.lastPassword?.user === cam.user, errorField: result.kind === "auth" ? "password" : undefined }, result.detail) };
     }
     cam.testedAt = new Date().toISOString();
     // Without an injected value, ask the disk that holds /data (the server passes none).
@@ -446,19 +447,22 @@ export class Wizard {
             `<label class="check" style="margin:6px 0"><input type="radio" name="found" value="${esc(f.ip)}"${f.brand ? ` data-brand="${esc(f.brand)}"` : ""}${f.ip === pick ? " checked" : ""}> <span>${esc(cameraLabel(f))}</span></label>`).join("")}</fieldset>`
         : this.noCameraNote(found);
     const brands = CAMERA_BRANDS.map((b) => `<option value="${b.id}"${b.id === brand ? " selected" : ""}${b.fullLink ? ' data-full="1"' : ""}>${esc(b.name)}</option>`).join("");
+    // Focus: the field an error is about, else the error itself, else the first field to fill in.
+    const focus = error ? v.errorField ?? "err" : found?.length && pick ? "user" : "host";
+    const fa = (id: string) => (id === focus ? " autofocus" : "") + (error && v.errorField === id ? ' aria-invalid="true" aria-describedby="err"' : "");
     const howTo = CAMERA_BRANDS.map((b) => `<p data-hint="${b.id}"><strong>${esc(b.name)}:</strong> ${esc(b.enableRtsp)}${b.notes.map((n) => ` ${esc(n)}`).join("")}${b.pathStatus === "check-manual" ? "" : ""}</p>`).join("");
     return `<div class="card">${eyebrow(1, "Camera")}
 <h1>Connect your camera</h1>
 <p>QoreWitness works with cameras that send a video stream (RTSP or ONVIF). Pick your camera and type its account.</p>
-${error ? `<div class="error" role="alert">${esc(error)}</div>` : ""}${detail ? `<details><summary>Technical details</summary><pre>${esc(detail)}</pre></details>` : ""}
+${error ? `<div class="error" role="alert" id="err" tabindex="-1"${focus === "err" ? " autofocus" : ""}>${esc(error)}</div>` : ""}${detail ? `<details><summary>Technical details</summary><pre>${esc(detail)}</pre></details>` : ""}
 <form method="post" action="/setup/camera">${hidden("_csrf", csrf)}${hidden("action", "test")}
 ${list}
-<label for="host">${found?.length ? "Or type the camera address" : "Camera address"}</label><input id="host" name="host" type="text" inputmode="decimal" autocomplete="off" placeholder="192.168.1.20" value="${esc(found?.some((f) => f.ip === v.host) ? "" : v.host)}">
-${brand ? `<details data-brandbox style="margin-top:14px"><summary>Brand: <b data-brandname>${esc(brandById(brand as BrandId).name)}</b> <span class="hint">· Change</span></summary>` : ""}<label for="brand">Brand</label><select id="brand" name="brand" data-brand><option value="">Choose the brand</option>${brands}</select>${brand ? "</details>" : ""}
-<label for="user">Camera account name</label><input id="user" name="user" type="text" autocomplete="off" data-lpignore="true" autocapitalize="none" spellcheck="false" value="${esc(v.user)}"><div class="hint">Type it exactly as in the camera app. Upper and lower case count.</div>
-<label for="password">Camera account password</label><input id="password" name="password" type="password" autocomplete="new-password"${v.hasPassword ? ' placeholder="Leave empty to use the password you typed"' : ""}>
-<div data-linkfield><label for="link">Camera link (only for Other camera and UniFi Protect)</label><input id="link" name="link" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="rtsp://..." value="${esc(v.link)}"></div>
-<label class="check"><input type="checkbox" name="consent" value="yes"${v.consent ? " checked" : ""}> <span>My camera films my own property.</span></label>
+<label for="host">${found?.length ? "Or type the camera address" : "Camera address"}</label><input id="host" name="host" type="text" inputmode="decimal" autocomplete="off" placeholder="192.168.1.20" value="${esc(found?.some((f) => f.ip === v.host) ? "" : v.host)}"${fa("host")}>
+${brand ? `<details data-brandbox style="margin-top:14px"${v.errorField === "brand" ? " open" : ""}><summary>Brand: <b data-brandname>${esc(brandById(brand as BrandId).name)}</b> <span class="hint">· Change</span></summary>` : ""}<label for="brand">Brand</label><select id="brand" name="brand" data-brand${fa("brand")}><option value="">Choose the brand</option>${brands}</select>${brand ? "</details>" : ""}
+<label for="user">Camera account name</label><input id="user" name="user" type="text" autocomplete="off" data-lpignore="true" autocapitalize="none" spellcheck="false" value="${esc(v.user)}"${fa("user").replace('aria-describedby="err"', 'aria-describedby="err user-hint"') || ""}${error && v.errorField === "user" ? "" : ' aria-describedby="user-hint"'}><div class="hint" id="user-hint">Type it exactly as in the camera app. Upper and lower case count.</div>
+<label for="password">Camera account password</label><input id="password" name="password" type="password" autocomplete="new-password"${fa("password")}${v.hasPassword ? ' placeholder="Leave empty to use the password you typed"' : ""}>
+<div data-linkfield><label for="link">Camera link (only for Other camera and UniFi Protect)</label><input id="link" name="link" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="rtsp://..." value="${esc(v.link)}"${fa("link")}></div>
+<label class="check"><input type="checkbox" id="consent" name="consent" value="yes"${v.consent ? " checked" : ""}${fa("consent")}> <span>My camera films my own property.</span></label>
 <p class="hint">Clips keep sound when your camera's microphone is on. You can switch it off in your camera's app at any time.</p>
 <button>Test camera</button><div class="hint">The test takes up to 15 seconds.</div>
 <details><summary>Where do I find the camera account?</summary>${howTo}</details>
@@ -543,9 +547,9 @@ export function renderClaimCode(error?: string, locked = false): string {
   return `<div class="card"><div class="eyebrow">Welcome</div>
 <h1>Set up QoreWitness</h1>
 <p>Type the 6-digit pairing code that the installer showed.</p>
-${error ? `<div class="error" role="alert">${esc(error)}</div>` : ""}
+${error ? `<div class="error" role="alert" id="err">${esc(error)}</div>` : ""}
 ${locked ? "" : `<form method="post" action="/setup/pair"><label for="code">Pairing code</label>
-<input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7">
+<input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="7" autofocus${error ? ' aria-invalid="true" aria-describedby="err"' : ""}>
 <button>Continue</button></form>`}</div>`;
 }
 
@@ -555,16 +559,16 @@ export function renderClaimPassword(csrf: string, error?: string): string {
   return `<div class="card"><div class="eyebrow">Welcome</div>
 <h1>Choose a password for QoreWitness</h1>
 <p>You need it to open your dashboard later.</p>
-${error ? `<div class="error" role="alert">${esc(error)}</div>` : ""}
+${error ? `<div class="error" role="alert" id="err">${esc(error)}</div>` : ""}
 <form method="post" action="/setup/password">${hidden("_csrf", csrf)}
-<label for="pw">Password (10 characters or more)</label><input id="pw" name="password" type="password" autocomplete="new-password">
+<label for="pw">Password (10 characters or more)</label><input id="pw" name="password" type="password" autocomplete="new-password" autofocus${error ? ' aria-invalid="true" aria-describedby="err"' : ""}>
 ${showToggle("pw")}<button>Save password</button></form></div>`;
 }
 
 export function renderLogin(error?: string): string {
   return `<div class="card"><h1>Open your dashboard</h1>
-${error ? `<div class="error" role="alert">${esc(error)}</div>` : ""}
-<form method="post" action="/login"><label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password">
+${error ? `<div class="error" role="alert" id="err">${esc(error)}</div>` : ""}
+<form method="post" action="/login"><label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" autofocus${error ? ' aria-invalid="true" aria-describedby="err"' : ""}>
 ${showToggle("pw")}<button>Open</button></form>
 <details><summary>Forgot the password?</summary><p>Run the install command again and add <span class="mono">--new-password</span>. It shows a new pairing code. Your camera and video stay as they are.</p></details></div>`;
 }
@@ -578,4 +582,6 @@ interface CameraFormValues {
   consent?: boolean;
   /** A password was typed for this host and account: an empty field keeps it. */
   hasPassword?: boolean;
+  /** The field the error is about: it gets the focus and aria-invalid. */
+  errorField?: "host" | "brand" | "user" | "password" | "link" | "consent";
 }

@@ -11,7 +11,9 @@
  * frame to JPEG. ffmpeg output is redacted before it goes anywhere.
  */
 import { spawn } from "node:child_process";
+import { readdirSync } from "node:fs";
 import { connect } from "node:net";
+import { join } from "node:path";
 import { redactSecrets } from "../core/redact.js";
 
 export type StreamPath = "stream1" | "stream2";
@@ -245,5 +247,45 @@ export function cameraReachable(host: string, port: number, timeoutMs = 3000): P
     sock.setTimeout(timeoutMs, () => end(false));
     sock.once("connect", () => end(true));
     sock.once("error", () => end(false));
+  });
+}
+
+/**
+ * One small JPEG from the newest finished clip, for the dashboard. The newest file is
+ * still being written, so it takes the one before it. Undefined when there is none yet.
+ */
+export async function latestFrame(segmentDir: string, opts: { ffmpeg?: string; timeoutMs?: number } = {}): Promise<Buffer | undefined> {
+  let files: string[];
+  try {
+    files = readdirSync(segmentDir).filter((f) => /^seg_\d{8}T\d{6}Z\.mp4$/.test(f)).sort();
+  } catch {
+    return undefined;
+  }
+  const file = files.length >= 2 ? files[files.length - 2] : undefined;
+  if (!file) return undefined;
+  return new Promise((resolve) => {
+    let child;
+    try {
+      child = spawn(opts.ffmpeg ?? "ffmpeg", ["-hide_banner", "-nostdin", "-loglevel", "error", "-i", join(segmentDir, file), "-frames:v", "1", "-vf", "scale=640:-2", "-q:v", "5", "-f", "image2", "-c:v", "mjpeg", "pipe:1"], { stdio: ["ignore", "pipe", "ignore"] });
+    } catch {
+      return resolve(undefined);
+    }
+    const out: Buffer[] = [];
+    let size = 0;
+    const timer = setTimeout(() => child.kill("SIGKILL"), opts.timeoutMs ?? 8000);
+    child.stdout.on("data", (d: Buffer) => {
+      size += d.length;
+      if (size > MAX_JPEG) child.kill("SIGKILL");
+      else out.push(d);
+    });
+    child.on("error", () => {
+      clearTimeout(timer);
+      resolve(undefined);
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      const jpeg = Buffer.concat(out);
+      resolve(code === 0 && jpeg.length > 100 && jpeg[0] === 0xff && jpeg[1] === 0xd8 ? jpeg : undefined);
+    });
   });
 }

@@ -14,7 +14,7 @@ import type { SnapshotResult } from "../src/web/camera.js";
 import { createHandler } from "../src/web/server.js";
 import { SponsorClient } from "../src/web/sponsor.js";
 import type { FoundCamera } from "../src/web/discover.js";
-import { DEFAULT_LABEL, Wizard, freeBytes, screenFor, writeState, type WizardState } from "../src/web/wizard.js";
+import { DEFAULT_LABEL, Wizard, freeBytes, renderClaimCode, renderLogin, screenFor, writeState, type WizardState } from "../src/web/wizard.js";
 import { proposeRetentionDays } from "../src/web/camera.js";
 import { mockChain } from "./helpers/mock-chain.js";
 
@@ -527,6 +527,23 @@ describe("wizard: any camera (find, brand, link)", () => {
     assert.match(html, /id="password" name="password" type="password" autocomplete="new-password"/);
   });
 
+  it("puts the focus on the first field to fill in, or on the field an error is about (WCAG 3.3.1, 2.4.3)", async () => {
+    const t = wiz({ ok: false, kind: "auth", message: "The camera refused the name or password.", detail: "401" });
+    const open = await t.w.render("camera", "x", "http://192.168.1.228:8080");
+    assert.match(open, /id="user"[^>]* autofocus/, "camera found: the account name first");
+    assert.equal((open.match(/autofocus/g) ?? []).length, 1);
+    const auth = (await t.w.post("/setup/camera", { action: "test", found: "192.168.1.20", brand: "tapo", user: "Dogcam", password: "secret12", consent: "yes" })).html!;
+    assert.match(auth, /id="password"[^>]* autofocus aria-invalid="true" aria-describedby="err"/);
+    assert.match(auth, /role="alert" id="err"/);
+    const consent = (await t.w.post("/setup/camera", { action: "test", found: "192.168.1.20", brand: "tapo", user: "Dogcam", password: "secret12" })).html!;
+    assert.match(consent, /id="consent"[^>]* autofocus aria-invalid="true"/);
+    const brand = (await t.w.post("/setup/camera", { action: "test", found: "192.168.1.20", user: "Dogcam", password: "secret12", consent: "yes" })).html!;
+    assert.match(brand, /<select id="brand" name="brand" data-brand autofocus aria-invalid="true"/);
+    assert.match(renderClaimCode(), /id="code"[^>]* autofocus/);
+    assert.match(renderClaimCode("This code is not right."), /autofocus aria-invalid="true" aria-describedby="err"/);
+    assert.match(renderLogin(), /id="pw"[^>]* autofocus/);
+  });
+
   it("a picked camera and a brand give the vendor link, name and password typed only", async () => {
     const t = wiz();
     const r = await t.w.post("/setup/camera", { action: "test", found: "192.168.1.31", brand: "dahua", user: "admin", password: "p&ss 1", consent: "yes" });
@@ -551,7 +568,7 @@ describe("wizard: any camera (find, brand, link)", () => {
   it("asks for a brand, and adds the Tapo recording note only for Tapo", async () => {
     const t = wiz({ ok: false, kind: "no_video", message: "The camera sends no picture.", detail: "" });
     assert.match((await t.w.post("/setup/camera", { action: "test", found: "192.168.1.20", user: "u", password: "secret12", consent: "yes" })).html!, /Pick the brand/);
-    const alert = (h: string) => /role="alert">([^<]*)</.exec(h)![1];
+    const alert = (h: string) => /role="alert"[^>]*>([^<]*)</.exec(h)![1];
     assert.match(alert((await t.w.post("/setup/camera", { action: "test", found: "192.168.1.20", brand: "tapo", user: "u", password: "secret12", consent: "yes" })).html!), /only two of the three work/);
     assert.doesNotMatch(alert((await t.w.post("/setup/camera", { action: "test", found: "192.168.1.31", brand: "reolink", user: "u", password: "secret12", consent: "yes" })).html!), /only two of the three work/);
   });

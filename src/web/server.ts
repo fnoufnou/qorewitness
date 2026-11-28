@@ -28,7 +28,7 @@ import {
   FailureLimiter, checkPassword, clearPairing, csrfOk, csrfToken, ensurePairing, hasPassword, hostAllowed, issueSession, originOk,
   passwordProblem, privateAddress, readPairing, safeEqual, sessionSecret, sessionValid, setPassword, SESSION_SECONDS,
 } from "./auth.js";
-import { cameraReachable, snapshot, streamEndpoint } from "./camera.js";
+import { cameraReachable, latestFrame, snapshot, streamEndpoint } from "./camera.js";
 import { discoverCameras, lanRanges } from "./discover.js";
 import { evidenceForm, evidencePage, parseRange, planEvidence, writeZip } from "./evidence.js";
 import { CSP, esc, layout } from "./html.js";
@@ -61,6 +61,8 @@ export interface ServerOptions {
   sponsorStatus?: (deviceId: string, owner: string) => Promise<SponsorAnswer>;
   registryCheck?: (registry: string) => Promise<{ hasCode: boolean; head: bigint }>;
   cameraCheck?: (host: string, port: number) => Promise<boolean>;
+  /** Latest picture for the dashboard (default: one frame of the newest finished clip). */
+  frame?: (segmentDir: string) => Promise<Buffer | undefined>;
   /** Longest wait for each outside check (default DASHBOARD_CHECK_MS). */
   checkTimeoutMs?: number;
   now?: () => number;
@@ -210,6 +212,7 @@ export function dashboardPage(v: DashboardView): string {
 <div><b>Network fees</b>${esc(fees)}</div>
 <div><b>Video kept</b>${esc(v.retentionDays ?? 14)} days, ${esc(gb(s.diskFreeBytes))} free</div>
 </div>
+${s.segmentFiles >= 2 ? `<figure class="card" style="margin:16px 0"><img class="snap" src="/latest.jpg" alt="Latest picture from your camera" width="640" style="width:100%;height:auto;border-radius:8px"><figcaption class="muted" style="margin-top:8px">Latest picture, about a minute old.</figcaption></figure>` : ""}
 <div class="card"><h2 style="margin-top:0">Latest seals</h2><div class="scroll"><table><tbody>${rows || `<tr><td>No seals yet.</td></tr>`}</tbody></table></div>
 <p class="muted" style="margin-top:12px">Press Download next to the time you need. You get one evidence file with the original video and its receipts. Share it with the person or organisation you choose, for example with a link from your cloud drive. They check it at <a href="${VERIFIER}" rel="noreferrer" target="_blank">QoreWitness Verify</a>.</p>
 <details><summary>Details</summary><p class="mono">${tech}${tech ? "<br>" : ""}Receipts ${esc(s.receipts)}, waiting windows ${esc(s.pendingWindows)}, open segments ${esc(s.openSegments)}, clips on disk ${esc(s.segmentFiles)}<br>
@@ -243,6 +246,8 @@ export function createHandler(o: ServerOptions) {
   // The fee service tops up every 15 minutes. A reset is rare: once an hour is enough.
   const sponsorCheck = cached(15 * 60_000, now, (a: { deviceId: string; owner: string }) => ask(() => o.sponsorStatus!(a.deviceId, a.owner)));
   const resetCheck = cached(60 * 60_000, now, (registry: string) => ask(() => o.registryCheck!(registry)));
+  // One picture per minute at most: ffmpeg reads one frame of the newest finished clip.
+  const frameCheck = cached(60_000, now, (dir: string) => (o.frame ?? latestFrame)(dir));
   const camCheck = cached(60_000, now, (e: { host: string; port: number }) => ask(() => o.cameraCheck!(e.host, e.port)));
 
   async function dashboard(res: ServerResponse, csrf: string, json: boolean) {
@@ -402,6 +407,12 @@ export function createHandler(o: ServerOptions) {
     }
     if (req.method === "GET" && path === "/") return dashboard(res, csrf, false);
     if (req.method === "GET" && path === "/api/status") return dashboard(res, csrf, true);
+    if (req.method === "GET" && path === "/latest.jpg") {
+      const device = readAccountInfo(p)?.device ?? readEnvFile(p.cameraEnv).QW_DEVICE ?? "camera";
+      const dir = join(p.data, device, "segments");
+      const jpeg = await frameCheck(dir, dir);
+      return jpeg ? send(res, 200, "image/jpeg", jpeg, { "cache-control": "no-store" }) : send(res, 404, "text/plain", "no picture yet");
+    }
     if (req.method === "POST" && (path === "/evidence/check" || path === "/evidence/download")) {
       const info = readAccountInfo(p);
       const cam = readEnvFile(p.cameraEnv);
