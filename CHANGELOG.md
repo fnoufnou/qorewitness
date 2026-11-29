@@ -2,13 +2,17 @@
 
 Newest first. Dates in UTC. Dependency updates follow the checks in the "Dependencies" section below.
 
-## Unreleased
+## 0.6.0-beta.10 (29 Nov 2026)
+
+Camera search on Docker Desktop and NAS, plain pairing output, Windows or Mac help on the site.
 
 - Setup, Docker Desktop and NAS: "Find my camera" found nothing on Docker Desktop (Windows run by the owner, 29 Nov). There the box has no hint about the home network: no install.sh, so no QW_LAN_CIDR, and the setup opens on localhost. The Get started pastes for Windows, Mac and NAS now write the computer's own address and subnet to `QW_LAN_CIDR` in `.env` (PowerShell `Get-NetIPConfiguration`, macOS `ipconfig getoption ... subnet_mask`, Linux `ip addr`), so a /21 or a 10.0.0.x network is searched like with the installer. QW_LAN_CIDR also takes a dotted mask (`192.168.1.20/255.255.248.0`). Without any hint, the search falls back to the usual home networks (192.168.1, 192.168.0, 192.168.178, 10.0.0, 192.168.2, 192.168.68, 192.168.86, 10.0.1) with 30 s instead of 16 s. Tests in test/cameras.test.ts.
 - `docker compose run --rm -T ui pair` prints the setup address and the pairing code in plain words, with a line on using the IP address from another device. install.sh asks for the old token= and code= lines with `--machine`.
 - Site, Get started, Windows or Mac: wait for "Engine running" in Docker Desktop, a help fold for "failed to connect to the docker API" and `wsl --update`. The Windows paste can run twice (no error on an existing folder).
 - QoreWitness Verify: the sample moved into a fold, "Want to try it with a sample file?". It offers the sample as one evidence file (ZIP) and a tampered copy to download, next to the one-click sample and the change-one-byte button. The line "Your files stay in this browser" under the drop zone is gone (the page header still says it). New SHA-256 `680d1b927f0896b9f52f861e79822ee73989fefa44277343283a89c2f4247662`.
 - Site, For the jury: a paragraph on why we built QoreWitness, shorter steps, links open in a new tab, comparison links in the Originality row.
+- Tests: 410 (343 node, 67 Solidity).
+
 ## 0.6.0-beta.9 (28 Nov 2026)
 
 - Dashboard: update check. Once a day, and when the owner presses "Check for updates", the box reads `version.json` from the site. Only the version number is used: the update commands are built in the box from fixed templates. A newer version shows "QoreWitness X is available" with one command to copy (the install line, or the Compose commands for NAS, Windows and Mac). The box does not update itself: that needs full Docker access and is on the roadmap.

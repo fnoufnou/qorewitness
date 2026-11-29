@@ -102,7 +102,7 @@ The fuzz seed is set there too (`0x7727ea51...720450bc`, the Hardhat default), s
 QW_FUZZ_SEED=0x1234 pnpm test:sol
 ```
 
-Counts on 28 Nov 2026: 340 node tests and 67 Solidity tests (52 fuzz tests, 6 invariants, 9 unit tests), 407 in total.
+Counts on 29 Nov 2026: 343 node tests and 67 Solidity tests (52 fuzz tests, 6 invariants, 9 unit tests), 410 in total.
 
 ## Coverage
 
