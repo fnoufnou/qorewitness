@@ -20,7 +20,7 @@ Post-quantum proof that your home camera footage is original, and of when it was
 1. Download the [sample clip](https://qorewitness.fnoufnou.com/sample-clip.mp4) and its [receipt](https://qorewitness.fnoufnou.com/sample-receipt.json). Our test camera sealed them on 24 Nov 2026.
 2. Open [QoreWitness Verify](https://qorewitness.fnoufnou.com/verifier.html) and drop both files on it. Result: green "Original".
 3. Press "Try it: change one byte and check again". Result: red.
-4. See the [sample seal on chain](https://explore.qore.network/tx/4E1BE84FC988529DC5A3D6C22AD3094F6724E3C1EC560162330A017B300F7DBD) (block 10,653,907). The explorer opens on mainnet, so switch it to **Testnet** at the top first. It remembers the choice.
+4. See the [sample seal on chain](https://explore.qore.network/tx/4E1BE84FC988529DC5A3D6C22AD3094F6724E3C1EC560162330A017B300F7DBD) (block 10,653,907). The explorer opens on mainnet, so switch it to **Testnet** at the top first. It remembers the choice. The explorer marks the transaction "not quantum-safe", because every EVM transaction carries an ECDSA signature, inside an EVM window that was opened with a post-quantum signature. The ML-DSA-87 check of the camera signature runs inside the call, in `pqcVerify`.
 5. See [every seal of the live camera](https://explore.qore.network/address/0xa1378D6558B32e1f8d37b68cf90e3C93839Da365) on registry v4, for example [this one from 27 Nov 2026, 20:50 UTC](https://explore.qore.network/tx/25B9FB63C58A349F58756F0E010281453D63FB1B16ECF38754C08D484C68B5AC).
 
 Without a browser: `python3 tools/verify_receipt.py sample-receipt.json sample-clip.mp4` (standard library only).
@@ -29,7 +29,8 @@ Without a browser: `python3 tools/verify_receipt.py sample-receipt.json sample-c
 |---|---|
 | Website | https://qorewitness.fnoufnou.com |
 | For the jury | https://qorewitness.fnoufnou.com/jury.html |
-| Video (2:43) | https://youtu.be/RSHszgfsqm8 |
+| Jury video (2:44): concept, design and live proof | https://youtu.be/R8tXUFyxyls |
+| Explainer video (2:43): the story for camera owners | https://youtu.be/RSHszgfsqm8 |
 | Project page | https://build.qorechain.io/p/qorewitness |
 | Install on your own camera | [docs/INSTALL.md](docs/INSTALL.md) |
 | Guide for jurors | [JUDGES.md](JUDGES.md): score it in 5 minutes, the rubric with evidence |

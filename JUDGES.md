@@ -6,7 +6,7 @@ Version 28 Nov 2026
 - **Entry.** Category Post-Quantum dApp, solo builder under the alias fnoufnou. Testnet only (qorechain-diana, EVM chain ID 9800). The PQC precompiles are not on the QoreChain main network yet.
 - **Why post-quantum.** Evidence can be needed 10 to 30 years after recording. A classical signature may be broken by then, and ML-DSA-87 keeps the link between camera, owner and time valid ([docs/THREAT_MODEL.md](docs/THREAT_MODEL.md#post-quantum-rationale)).
 
-Video (2 min 43 s): https://youtu.be/RSHszgfsqm8
+Jury video (2 min 44 s): https://youtu.be/R8tXUFyxyls
 
 ## Score it in 5 minutes
 

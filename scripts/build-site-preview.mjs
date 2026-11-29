@@ -296,7 +296,8 @@ const terminal = `<figure class="shot"><div class="device term"><div class="chro
 Or click this link: http://192.168.1.42:8080/setup?token=…</pre></div></figure>`;
 const help = (title, inner, id = "") => `<details class="help"${id ? ` id="${id}"` : ""}><summary>${title}</summary><div class="in">${inner}</div></details>`;
 const copybox = (id, text, label = "Copy") => `<div class="copybox"><code id="${id}" tabindex="0">${text}</code><button class="btn" type="button" data-copy="${id}" aria-label="${label}: ${id === "install-cmd" ? "the install line" : "the text"}">${ico("copy")}<span>${label}</span></button></div>`;
-const VIDEO_URL = "https://youtu.be/RSHszgfsqm8";
+const VIDEO_URL = "https://youtu.be/RSHszgfsqm8"; // explainer for camera owners
+const JURY_VIDEO_URL = "https://youtu.be/R8tXUFyxyls"; // jury video: concept, design and live proof
 const head = (eyebrow, h1, lead, meta = []) => `<div class="page-head"><div class="wrap narrow-wrap"><p class="eyebrow">${eyebrow}</p><h1>${h1}</h1><p class="lead">${lead}</p>${meta.length ? `<ul class="meta">${meta.map((m) => `<li>${m}</li>`).join("")}</ul>` : ""}</div>${edge("wave", "bg")}</div>`;
 const closing = (h, p, href, label) => `<div class="band"><div class="wrap"><div><h2>${h}</h2><p>${p}</p></div><a class="btn primary" href="${href}">${label} ${ico("arrow")}</a></div></div>`;
 const VERIFY = `<a href="${UP}verifier.html">QoreWitness Verify</a>`;
@@ -975,7 +976,7 @@ page({
   title: "For the jury | QoreWitness",
   desc: "QoreWitness for the QoreChain Developer Fest judges: what it is, how ML-DSA-87 is checked on chain, the live contracts, audits, drills, tests and where to find each proof.",
   body: `
-${head("For the jury", "QoreWitness at a glance.", "Thank you for judging the QoreChain Developer Fest. QoreWitness is our entry in the Post-Quantum dApp category, under the alias fnoufnou. This page shows what it does, where QoreChain checks the post-quantum signature on chain, and how you can verify every claim yourself. Prefer to watch first? The <a href=\"" + VIDEO_URL + "\" target=\"_blank\" rel=\"noopener\">2 min 43 s explainer video</a> (YouTube, opens in a new tab) shows the whole flow.", ["Post-Quantum dApp category", "Testnet: qorechain-diana, EVM chain ID 9800", "Open source, Apache-2.0"])}
+${head("For the jury", "QoreWitness at a glance.", "Thank you for judging the QoreChain Developer Fest. QoreWitness is our entry in the Post-Quantum dApp category, under the alias fnoufnou. This page shows what it does, where QoreChain checks the post-quantum signature on chain, and how you can verify every claim yourself. Prefer to watch first? The <a href=\"" + JURY_VIDEO_URL + "\" target=\"_blank\" rel=\"noopener\">2 min 44 s jury video</a> (YouTube, opens in a new tab) shows the concept, the design and the live proof. The <a href=\"" + VIDEO_URL + "\" target=\"_blank\" rel=\"noopener\">2 min 43 s explainer video</a> tells the story for camera owners.", ["Post-Quantum dApp category", "Testnet: qorechain-diana, EVM chain ID 9800", "Open source, Apache-2.0"])}
 <section class="edged"><div class="wrap split">
 <div><p class="eyebrow">What it is</p><h2>Sealed video for home security cameras.</h2>
 <p style="margin-top:16px">A small recorder at home cuts the camera stream into short clips and fingerprints each one with SHA-256 and SHA3-256 as it is recorded. Every minute of video becomes one clip with its own fingerprints, chained to the clip before it. Every 10 minutes it builds a Merkle root over those clips, signs it with the camera's own ML-DSA-87 key and anchors it in the AnchorRegistry contract on QoreChain. The contract checks that signature with the <code>pqcVerify</code> precompile before it stores anything.</p>
