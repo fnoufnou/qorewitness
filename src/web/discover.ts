@@ -60,6 +60,15 @@ const isHomeIp = ([a, b]: number[]) => {
 const toInt = (n: number[]) => ((n[0] << 24) >>> 0) + (n[1] << 16) + (n[2] << 8) + n[3];
 const toIp = (x: number) => [x >>> 24, (x >>> 16) & 255, (x >>> 8) & 255, x & 255].join(".");
 
+/** 255.255.248.0 -> 21. NaN for a mask with gaps or a bad address. */
+export function maskLength(mask: string): number {
+  const m = parseIp(mask);
+  if (!m) return NaN;
+  const x = toInt(m);
+  const len = 32 - Math.log2((~x >>> 0) + 1);
+  return Number.isInteger(len) ? len : NaN;
+}
+
 /** Largest network the search covers: a /22 (4 x 254 addresses, about 8 seconds). */
 export const MAX_SCAN_PREFIX = 22;
 
@@ -72,8 +81,9 @@ export interface LanRanges {
 
 /**
  * The /24s to search, from the hints (QW_LAN_CIDR, QW_UI_PUBLIC_URL, browser address).
- * A CIDR hint ("192.168.1.229/21") gives the network, capped at a /22 around the
- * box's address. Without one: the /24 of the first private, non-Docker address.
+ * A CIDR hint ("192.168.1.229/21", or with a mask: "192.168.1.229/255.255.248.0"
+ * as macOS reports it) gives the network, capped at a /22 around the box's address.
+ * Without one: the /24 of the first private, non-Docker address.
  */
 export function lanRanges(hints: (string | undefined)[]): LanRanges | undefined {
   let cidr: { ip: number[]; len: number } | undefined;
@@ -81,10 +91,10 @@ export function lanRanges(hints: (string | undefined)[]): LanRanges | undefined 
   for (const h of hints) {
     if (!h) continue;
     const t = h.trim();
-    const c = /^(\d+\.\d+\.\d+\.\d+)\/(\d{1,2})$/.exec(t);
+    const c = /^(\d+\.\d+\.\d+\.\d+)\/(\d{1,2}|\d+\.\d+\.\d+\.\d+)$/.exec(t);
     if (c) {
       const ip = parseIp(c[1]);
-      const len = Number(c[2]);
+      const len = c[2].includes(".") ? maskLength(c[2]) : Number(c[2]);
       if (!cidr && ip && isHomeIp(ip) && len >= 8 && len <= 32) cidr = { ip, len };
       continue;
     }

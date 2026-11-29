@@ -526,6 +526,7 @@ const nasCmd = `mkdir -p qorewitness/data && cd qorewitness
 curl -fsSLO ${COMPOSE_URL}
 sudo chown 10001:10001 data && sudo chmod 700 data
 [ -f .env ] || echo "QW_UI_BIND=0.0.0.0:8080" > .env
+grep -q '^QW_LAN_CIDR=' .env || echo "QW_LAN_CIDR=$(ip -o -4 addr show scope global | awk '$4 !~ /^172\\.(1[7-9]|2[0-9]|3[01])\\./ {print $4; exit}')" >> .env
 sudo docker compose up -d
 sudo docker compose run --rm -T ui pair`;
 const pathNas = panel("nas", "NAS", `<ol class="plain path-steps">
@@ -537,10 +538,14 @@ Logged in as root? Leave out <code>sudo</code>. The last line shows your pairing
 </ol>`);
 const macCmd = `mkdir -p qorewitness && cd qorewitness
 curl -fsSLO ${COMPOSE_URL}
+IF=$(route -n get default | awk '/interface:/{print $2}')
+echo "QW_LAN_CIDR=$(ipconfig getifaddr $IF)/$(ipconfig getoption $IF subnet_mask)" > .env
 docker compose up -d
 docker compose run --rm -T ui pair`;
-const winCmd = `mkdir qorewitness; cd qorewitness
+const winCmd = `New-Item -ItemType Directory -Force qorewitness | Out-Null; cd qorewitness
 curl.exe -fsSLO ${COMPOSE_URL}
+$ip = (Get-NetIPConfiguration | Where-Object IPv4DefaultGateway | Select-Object -First 1).IPv4Address | Select-Object -First 1
+Set-Content .env "QW_LAN_CIDR=$($ip.IPAddress)/$($ip.PrefixLength)"
 docker compose up -d
 docker compose run --rm -T ui pair`;
 const pathDesktop = panel("desktop", "Windows or Mac", `<ol class="plain path-steps">

@@ -242,3 +242,18 @@ describe("pair output", () => {
     assert.match(pairText(undefined, false), /already has a dashboard password/);
   });
 });
+
+describe("home network from a subnet mask (Docker Desktop on Mac and Windows)", () => {
+  it("reads 192.168.1.20/255.255.248.0 as a /21 and searches around the computer", async () => {
+    const { lanRanges, maskLength } = await import("../src/web/discover.js");
+    assert.equal(maskLength("255.255.248.0"), 21);
+    assert.equal(maskLength("255.255.255.0"), 24);
+    assert.ok(Number.isNaN(maskLength("255.0.255.0")));
+    const dotted = lanRanges(["192.168.1.20/255.255.248.0"])!;
+    const slash = lanRanges(["192.168.1.20/21"])!;
+    assert.deepEqual(dotted, slash);
+    assert.equal(dotted.network, "192.168.0.0/21");
+    assert.equal(dotted.prefixes[0], "192.168.1");
+    assert.deepEqual(lanRanges(["10.0.0.7/255.255.255.0"])!.prefixes, ["10.0.0"]);
+  });
+});
