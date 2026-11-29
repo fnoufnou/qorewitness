@@ -544,14 +544,15 @@ curl.exe -fsSLO ${COMPOSE_URL}
 docker compose up -d
 docker compose run --rm -T ui pair`;
 const pathDesktop = panel("desktop", "Windows or Mac", `<ol class="plain path-steps">
-<li>Install <a href="https://www.docker.com/products/docker-desktop/">Docker Desktop</a> and start it.</li>
+<li>Install <a href="https://www.docker.com/products/docker-desktop/">Docker Desktop</a> and start it. Wait until it shows <b>Engine running</b> at the bottom left. The first start can take a few minutes.</li>
 <li>On a Mac, open <b>Terminal</b> and paste:
 ${copybox("install-mac", macCmd)}
 On Windows, open <b>PowerShell</b> and paste:
 ${copybox("install-win", winCmd)}
 The last line shows your pairing code.</li>
 <li>On the same computer, open <code>http://localhost:8080/setup</code>.</li>
-</ol>`);
+</ol>
+${help("Something not working?", `<ul class="plain"><li><b>"failed to connect to the docker API" or "Cannot connect to the Docker daemon".</b> Docker Desktop is not running yet. Start it, wait for <b>Engine running</b>, then paste the last two lines again.</li><li><b>Docker Desktop on Windows asks for WSL or stops at start.</b> Open PowerShell as administrator, run <code>wsl --update</code>, restart the computer and start Docker Desktop again.</li></ul>`)}`);
 page({
   file: "get-started.html",
   current: "get-started.html",

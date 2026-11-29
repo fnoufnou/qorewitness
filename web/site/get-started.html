@@ -144,7 +144,7 @@ Logged in as root? Leave out <code>sudo</code>. The last line shows your pairing
 <li>Open <code>http://IP-ADDRESS:8080/setup</code> with the address of your NAS.</li>
 </ol></div>
 <div class="path-panel" id="path-desktop" role="tabpanel" aria-labelledby="tab-desktop" tabindex="0"><h4>Windows or Mac</h4><ol class="plain path-steps">
-<li>Install <a href="https://www.docker.com/products/docker-desktop/">Docker Desktop</a> and start it.</li>
+<li>Install <a href="https://www.docker.com/products/docker-desktop/">Docker Desktop</a> and start it. Wait until it shows <b>Engine running</b> at the bottom left. The first start can take a few minutes.</li>
 <li>On a Mac, open <b>Terminal</b> and paste:
 <div class="copybox"><code id="install-mac" tabindex="0">mkdir -p qorewitness && cd qorewitness
 curl -fsSLO https://raw.githubusercontent.com/fnoufnou/qorewitness/v0.6.0-beta.9/docker-compose.yml
@@ -157,7 +157,8 @@ docker compose up -d
 docker compose run --rm -T ui pair</code><button class="btn" type="button" data-copy="install-win" aria-label="Copy: the text"><svg aria-hidden="true" focusable="false"><use href="#i-copy"/></svg><span>Copy</span></button></div>
 The last line shows your pairing code.</li>
 <li>On the same computer, open <code>http://localhost:8080/setup</code>.</li>
-</ol></div>
+</ol>
+<details class="help"><summary>Something not working?</summary><div class="in"><ul class="plain"><li><b>"failed to connect to the docker API" or "Cannot connect to the Docker daemon".</b> Docker Desktop is not running yet. Start it, wait for <b>Engine running</b>, then paste the last two lines again.</li><li><b>Docker Desktop on Windows asks for WSL or stops at start.</b> Open PowerShell as administrator, run <code>wsl --update</code>, restart the computer and start Docker Desktop again.</li></ul></div></details></div>
 </div>
 </div></li>
 
