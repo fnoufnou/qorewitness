@@ -2,6 +2,8 @@
 
 Version 29 Nov 2026
 
+This file is the checkable index of the entry: every requirement with its file, line, command and expected result. For the story, watch the jury video. To try QoreWitness by hand, start at the [jury page](https://qorewitness.fnoufnou.com/jury.html).
+
 - **What it is.** Sealed video for home cameras. A recorder signs the fingerprints of each 10-minute window with the camera's own ML-DSA-87 key. The AnchorRegistry contract on QoreChain checks that signature with the `pqcVerify` precompile before it stores anything.
 - **Entry.** Category Post-Quantum dApp, solo builder under the alias fnoufnou. Testnet only (qorechain-diana, EVM chain ID 9800). The PQC precompiles are not on the QoreChain main network yet.
 - **Why post-quantum.** Evidence can be needed 10 to 30 years after recording. A classical signature may be broken by then, and ML-DSA-87 keeps the link between camera, owner and time valid ([docs/THREAT_MODEL.md](docs/THREAT_MODEL.md#post-quantum-rationale)).
