@@ -2,6 +2,15 @@
 
 Newest first. Dates in UTC. Dependency updates follow the checks in the "Dependencies" section below.
 
+## 0.6.0-beta.11 (29 Nov 2026)
+
+Setup and dashboard polish from the owner's Windows run.
+
+- Setup, camera step: the camera link stays in the field after a failed test. A password in the link stays on the box: the field shows the link without it, and the next test uses the full link when the shown link is unchanged. Test in test/wizard.test.ts.
+- Setup, camera step: for Other camera and UniFi Protect the account name and password have no asterisk and are not required (an LSC camera has no account). A hint says to leave them empty when the camera has none.
+- Dashboard: after "Check for updates" a green banner at the top says "You have the latest version.", and the line at the bottom shows it in bold green. Test in test/update.test.ts.
+- Tests: 411 (344 node, 67 Solidity).
+
 ## 0.6.0-beta.10 (29 Nov 2026)
 
 Camera search on Docker Desktop and NAS, plain pairing output, Windows or Mac help on the site.

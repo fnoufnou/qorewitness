@@ -34,7 +34,7 @@ The full design is in [docs/SPEC.md](docs/SPEC.md), and what a seal does and doe
 You need a camera that offers an RTSP or ONVIF stream ([which cameras work](docs/CAMERAS.md)) and a 64-bit Linux machine on your home network, for example a Raspberry Pi with Raspberry Pi OS Lite, or any machine with Debian or Ubuntu. Docker Desktop on Windows and macOS and Docker Compose on a NAS are described in the setup guide.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/fnoufnou/qorewitness/v0.6.0-beta.10/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/fnoufnou/qorewitness/v0.6.0-beta.11/install.sh | bash
 ```
 
 The installer sets up Docker when it is missing, starts QoreWitness and prints the address of your dashboard with a pairing code. Everything after that happens in the browser on your phone or laptop: you choose a password, QoreWitness finds the cameras on your network and shows you a picture so you know you picked the right one, and sealing starts. Keys and the blockchain account are created for you in the background, and during the beta the network fees are covered, so you need no wallet and no tokens. You are welcome to read [install.sh](install.sh) before you run it.
@@ -75,7 +75,7 @@ Deployed addresses, measured costs and the security drills we ran on the testnet
 
 ```bash
 pnpm install --frozen-lockfile --ignore-scripts
-pnpm test                 # 410 tests: 343 node tests and 67 Solidity fuzz, invariant and unit tests (precompile mocks)
+pnpm test                 # 411 tests: 344 node tests and 67 Solidity fuzz, invariant and unit tests (precompile mocks)
 pnpm test:fuzz            # deep profile: 4,096 runs per fuzz test, invariants 256 runs x depth 100
 pnpm test:coverage        # line and statement coverage of the contracts
 pnpm probe:pqc:fuzz       # 300 mutated inputs against the live pqcVerify, no key, no transaction
@@ -118,7 +118,7 @@ Create the account with `scripts/new-account.ts` (mnemonic). Do not use the `PRI
 | [deploy/](deploy/) | Docker entrypoint, recorder (ffmpeg) and agent systemd units, per-camera config, sponsor service |
 | [ignition/](ignition/) | Hardhat Ignition deploy module for the registry |
 | [scripts/](scripts/) | Device CLI, EVM window helper, anchor and verify CLIs, live precompile probes, drills, site and verifier builds |
-| [test/](test/) | 410 tests. 343 node tests: contracts with precompile mocks, agent, setup, dashboard, sponsor, installer, verifier, live probe logic (Hardhat 3, node:test, viem). 67 Solidity tests in [test/solidity/](test/solidity/): 52 fuzz tests, 6 invariants, 9 unit tests |
+| [test/](test/) | 411 tests. 344 node tests: contracts with precompile mocks, agent, setup, dashboard, sponsor, installer, verifier, live probe logic (Hardhat 3, node:test, viem). 67 Solidity tests in [test/solidity/](test/solidity/): 52 fuzz tests, 6 invariants, 9 unit tests |
 
 ### Docs
 
