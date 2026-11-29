@@ -206,3 +206,23 @@ Then delete `~/qorewitness` when you no longer need the video, the receipts or t
 | Codec and size | Likely H.264. Size and bit rate differ per hardware version. To be confirmed with a real camera. |
 
 Sources: TP-Link FAQ 2680 and 4465. QoreWitness builds the address for you and encodes special characters. With a full stream address ("Another camera brand" in the setup) you can try other cameras. See `docs/CAMERAS.md` for community notes.
+
+## Advanced: stream types, the dashboard port and retention
+
+Stream types (`QW_STREAM_URL` in `data/camera.env`):
+
+| URL | Use |
+|---|---|
+| `rtsp://` `rtsps://` | Most home cameras. QoreWitness pulls the stream. |
+| `rtmp://` `rtmps://` | Pull from an RTMP server or camera. |
+| `http://` `https://` | Pull an HLS (`.m3u8`) or HTTP-FLV stream. |
+| `rtmp://0.0.0.0:1935/live/<secret>` with `QW_STREAM_LISTEN=1` | The camera or an app pushes to this machine. Open port 1935 in `docker-compose.yml`, on the camera network only. Anyone who reaches the port and knows the path can push video. |
+
+The `ui` service serves the browser setup and the dashboard on one port. Before setup it needs the pairing code. After setup it needs the dashboard password. It shows the health of QoreWitness in plain words (green, orange, red) with one action per problem, the latest seals with explorer links, and receipt downloads.
+- Port: `QW_UI_BIND` in `~/qorewitness/.env`. The installer sets `0.0.0.0:8080` on a home network and `127.0.0.1:8080` on a host with a public IP. Never forward this port on your router.
+- Checks: Host allowlist (private IPs, `localhost`, `*.local`, `QW_UI_HOSTNAME`), same-origin POST with a CSRF token, private clients only, scrypt password, signed sessions.
+- During setup the `ui` writes secrets to `/data` (camera password in `camera.env`, recovery phrase in `qorewitness.env`, camera key), all with mode 600. Its process never loads the recovery phrase into its environment, and it reads the phrase from the file only for the setup steps that sign. After `setup.done` the process locks itself and no longer reads `qorewitness.env` or `keys/`.
+
+`recorder` and `agent` run in supervise mode: they wait for `data/setup.done`, read `data/camera.env` themselves and restart when it changes. Camera passwords are masked in all logs.
+
+The `retention` service deletes segments older than `QW_RETENTION_DAYS` (default 14). Receipts stay. Use Save evidence on the dashboard for the clips you need first.
