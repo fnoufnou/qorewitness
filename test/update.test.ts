@@ -80,7 +80,7 @@ describe("update check (src/web/update.ts)", () => {
       assert.match(p2.text, /QoreWitness 0\.6\.0-beta\.9 is available\./);
       assert.match(p2.text, /v0\.6\.0-beta\.9\/docker-compose\.yml/, "no installer on this box: the Compose commands");
       assert.doesNotMatch(p2.text, /You have the latest version/);
-      // Pieter, 29 Nov: the answer shows at the top, in green and bold.
+      // Owner, 29 Nov: the answer shows at the top, in green and bold.
       latest = "0.6.0-beta.8";
       assert.equal((await call("POST", "/update/check", `_csrf=${encodeURIComponent(csrfToken(secret, session))}`)).location, "/?update=latest");
       const p3 = await call("GET", "/?update=latest");

@@ -127,7 +127,7 @@ export function lanRanges(hints: (string | undefined)[]): LanRanges | undefined 
 /**
  * The usual home networks, most common first. Searched when nothing tells us the
  * home network: Docker Desktop on Windows or Mac without install.sh, opened on
- * localhost (Pieter's Windows run, 29 Nov). About 3.6 s per /24.
+ * localhost (owner's Windows run, 29 Nov). About 3.6 s per /24.
  */
 export const COMMON_HOME_PREFIXES = ["192.168.1", "192.168.0", "192.168.178", "10.0.0", "192.168.2", "192.168.68", "192.168.86", "10.0.1"];
 

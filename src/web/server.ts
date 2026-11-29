@@ -214,7 +214,7 @@ export function dashboardPage(v: DashboardView): string {
   const cmds = newer ? updateCommands(newer, u!.installer) : [];
   const updateCard = newer && cmds.length ? `<div class="card" role="status"><strong>QoreWitness ${esc(newer)} is available.</strong> You have ${esc(u!.current)}.
 <details style="margin-top:8px"><summary>Update</summary><p>${u!.installer ? "On the QoreWitness computer, paste:" : "In the qorewitness folder on the QoreWitness computer, paste:"}</p><pre class="mono" id="upd" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(cmds.join("\n"))}</pre><button type="button" class="secondary" data-copy="upd">Copy</button>${u!.installer ? "" : `<p class="hint">On Windows, type curl.exe instead of curl.</p>`}<p class="hint">Your camera, keys and seals stay. Recording pauses for about a minute.</p></details></div>` : "";
-  // After "Check for updates" the answer shows at the top of the page, where the page opens (Pieter, 29 Nov).
+  // After "Check for updates" the answer shows at the top of the page, where the page opens (owner, 29 Nov).
   const updateResult = u?.result === "latest" && !newer
     ? `<div class="status ok" role="status"><span class="dot"></span><div><strong>You have the latest version.</strong><p>QoreWitness ${esc(u.current)}</p></div></div>`
     : u?.result === "failed" ? `<div class="status warn" role="status"><span class="dot"></span><div><strong>The update check did not work.</strong><p>Try again later.</p></div></div>` : "";
