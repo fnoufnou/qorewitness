@@ -476,7 +476,7 @@ export class Wizard {
     const list = soFar?.length ? `<ul>${soFar.map((f) => `<li>${esc(cameraLabel(f))}</li>`).join("")}</ul>` : "";
     return `<div class="card">${eyebrow(1, "Camera")}
 <h1>Connect your camera</h1>
-<p class="note" role="status" aria-live="polite"><strong>Searching your network for cameras…</strong><br>This takes up to 15 seconds. The page updates by itself.</p>${list ? `<p style="margin-bottom:0">Found so far:</p>${list}` : ""}
+<p class="note" role="status" aria-live="polite"><strong>Searching your network for cameras…</strong><br>This takes up to half a minute. The page updates by itself.</p>${list ? `<p style="margin-bottom:0">Found so far:</p>${list}` : ""}
 <form method="post" action="/setup/camera">${hidden("_csrf", csrf)}${hidden("action", "skipscan")}<button class="secondary">Skip the search and type the address</button></form></div>`;
   }
 

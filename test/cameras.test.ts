@@ -211,3 +211,34 @@ describe("find my camera (src/web/discover.ts)", () => {
     }
   });
 });
+
+describe("search without a home-network hint (Docker Desktop on localhost)", () => {
+  it("falls back to the common home networks", async () => {
+    const { lanRangesOrCommon, COMMON_HOME_PREFIXES } = await import("../src/web/discover.js");
+    const r = lanRangesOrCommon([undefined, undefined, "http://localhost:8080"]);
+    assert.equal(r.guessed, true);
+    assert.deepEqual(r.prefixes, COMMON_HOME_PREFIXES);
+    assert.equal(r.prefixes[0], "192.168.1");
+    const known = lanRangesOrCommon(["192.168.1.229/21"]);
+    assert.equal(known.guessed, undefined);
+    assert.equal(known.prefixes[0], "192.168.1");
+  });
+});
+
+describe("pair output", () => {
+  it("speaks to a person, and keeps token= and code= for install.sh", async () => {
+    const { pairText } = await import("../src/web/pair-text.js");
+    const p = { token: "TOKEN_abc", code: "250349" };
+    assert.equal(pairText(p, true), "token=TOKEN_abc\ncode=250349\n");
+    assert.equal(pairText(undefined, true), "claimed\n");
+    const local = pairText(p, false);
+    assert.match(local, /Pairing code:  250 349/);
+    assert.match(local, /http:\/\/localhost:8080\/setup\n/);
+    assert.match(local, /IP address instead of localhost/);
+    assert.doesNotMatch(local, /^token=|^code=/m);
+    const lan = pairText(p, false, "http://192.168.1.229:8080/");
+    assert.match(lan, /http:\/\/192\.168\.1\.229:8080\/setup\?token=TOKEN_abc/);
+    assert.doesNotMatch(lan, /instead of localhost/);
+    assert.match(pairText(undefined, false), /already has a dashboard password/);
+  });
+});

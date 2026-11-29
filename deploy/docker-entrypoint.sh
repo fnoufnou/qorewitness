@@ -10,7 +10,7 @@
 #              and the oldest clips when the disk is almost full
 #   setup      first-run wizard in the terminal (account, keys, registration)
 #   ui         local dashboard and browser setup on port 8080
-#   pair [--new-password]  print the first-run pairing token and code (for install.sh)
+#   pair [--new-password] [--machine]  print the setup link and pairing code (--machine: token= and code= for install.sh)
 #   device|window|verify ...   the CLIs, e.g. "device status <label>"
 set -euo pipefail
 cd "${QW_APP:-/opt/qorewitness}"

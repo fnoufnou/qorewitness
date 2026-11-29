@@ -114,6 +114,18 @@ export function lanRanges(hints: (string | undefined)[]): LanRanges | undefined 
   return host ? { prefixes: [`${host[0]}.${host[1]}.${host[2]}`] } : undefined;
 }
 
+/**
+ * The usual home networks, most common first. Searched when nothing tells us the
+ * home network: Docker Desktop on Windows or Mac without install.sh, opened on
+ * localhost (Pieter's Windows run, 29 Nov). About 3.6 s per /24.
+ */
+export const COMMON_HOME_PREFIXES = ["192.168.1", "192.168.0", "192.168.178", "10.0.0", "192.168.2", "192.168.68", "192.168.86", "10.0.1"];
+
+/** lanRanges, or the common home networks when the hints give nothing. */
+export function lanRangesOrCommon(hints: (string | undefined)[]): LanRanges & { guessed?: boolean } {
+  return lanRanges(hints) ?? { prefixes: [...COMMON_HOME_PREFIXES], guessed: true };
+}
+
 /** "192.168.1" from the hints: the box's own /24 (see lanRanges). */
 export function lanPrefix(hints: (string | undefined)[]): string | undefined {
   return lanRanges(hints)?.prefixes[0];

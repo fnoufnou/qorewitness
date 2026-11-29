@@ -29,7 +29,7 @@ import {
   passwordProblem, privateAddress, readPairing, safeEqual, sessionSecret, sessionValid, setPassword, SESSION_SECONDS,
 } from "./auth.js";
 import { cameraReachable, latestFrame, snapshot, streamEndpoint } from "./camera.js";
-import { discoverCameras, lanRanges } from "./discover.js";
+import { discoverCameras, lanRangesOrCommon } from "./discover.js";
 import { evidenceForm, evidencePage, parseRange, planEvidence, writeZip } from "./evidence.js";
 import { CSP, esc, layout } from "./html.js";
 import { UPDATE_EVERY_MS, currentVersion, fetchLatestVersion, isNewer, updateCommands, type UpdateView } from "./update.js";
@@ -517,8 +517,9 @@ if (process.argv[1] && /server\.(ts|js)$/.test(process.argv[1])) {
   const wizard = new Wizard({
     paths, chain: liveChain(), sponsor: () => new SponsorClient(), snapshot: (u) => snapshot(u), reach: (h, p) => cameraReachable(h, p),
     discover: async (hints, onProgress) => {
-      const r = lanRanges(hints);
-      return r ? discoverCameras({ prefixes: r.prefixes, network: r.network, onProgress }) : [];
+      // Without a hint (Docker Desktop on localhost) the common home networks, with more time.
+      const r = lanRangesOrCommon(hints);
+      return discoverCameras({ prefixes: r.prefixes, network: r.network, onProgress, deadlineMs: r.guessed ? 30_000 : undefined });
     },
   });
   const host = process.env.QW_UI_HOST?.trim() || "127.0.0.1";

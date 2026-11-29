@@ -176,7 +176,7 @@ fi
 say "Starting QoreWitness"
 $DOCKER compose up -d </dev/null
 
-pair_args=(); [ "$NEWPW" = 1 ] && pair_args=(--new-password)
+pair_args=(); [ "$NEWPW" = 1 ] && pair_args=(--new-password); pair_args+=(--machine)
 PAIR="$($DOCKER compose run --rm -T ui pair "${pair_args[@]}" </dev/null 2>/dev/null || true)"
 TOKEN="$(printf '%s\n' "$PAIR" | sed -n 's/^token=//p')"
 CODE="$(printf '%s\n' "$PAIR" | sed -n 's/^code=//p')"
