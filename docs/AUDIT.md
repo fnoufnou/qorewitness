@@ -4,10 +4,10 @@ Four audit rounds with the QCAI Contract Auditor on dashboard.qorechain.io. The 
 
 | Stage | Date (UTC) | Code | Setting | Score | Report (copy in `docs/audit/`) |
 |---|---|---|---|---|---|
-| 1 | 2026-11-12 | registry v2 | Ethereum (EVM/Solidity) | 82 | `2026-11-12-stage1-registry-v2-...html` |
-| 2 | 2026-11-13 | registry v3 (stage 1 fixes) | Ethereum (EVM/Solidity) | 72 | `2026-11-13-stage2-registry-v3-...html` |
-| 3 | 2026-11-15 | registry v4 | QoreChain (CosmWasm + PQC) | 78 | `2026-11-15-stage3-registry-v4-qorechain-setting-...html` |
-| 4 | 2026-11-17 | registry v4 (same input as stage 3) | Ethereum (EVM/Solidity) | 85 | `2026-11-17-stage4-registry-v4-...html` |
+| 1 | 2026-11-12 | registry v2 | Ethereum (EVM/Solidity) | 82 | `2026-11-12-stage1-registry-v2-...pdf` (PDF, HTML copy next to it) |
+| 2 | 2026-11-13 | registry v3 (stage 1 fixes) | Ethereum (EVM/Solidity) | 72 | `2026-11-13-stage2-registry-v3-...pdf` (PDF, HTML copy next to it) |
+| 3 | 2026-11-15 | registry v4 | QoreChain (CosmWasm + PQC) | 78 | `2026-11-15-stage3-registry-v4-qorechain-setting-...pdf` (PDF, HTML copy next to it) |
+| 4 | 2026-11-17 | registry v4 (same input as stage 3) | Ethereum (EVM/Solidity) | 85 | `2026-11-17-stage4-registry-v4-...pdf` (PDF, HTML copy next to it) |
 
 The QoreChain team advises the Ethereum setting for Solidity contracts, the same setting for every stage, and "Not scored" for quantum readiness is expected there (16 Nov 2026). Stage 3 used the CosmWasm setting, which flags Solidity as a mismatch. Stage 4 repeats the same input with the advised setting, so stages 1, 2 and 4 compare directly. The quantum-safety evidence is in the section "Where QoreWitness calls the PQC precompiles".
 
