@@ -17,6 +17,7 @@ The live site at https://qorewitness.fnoufnou.com. Design rules: `docs/BRAND.md`
 
 ## Files on the server only
 
+- `sample-evidence.zip`: the same sample as one evidence file (`clips/`, `receipts/` and a read-me), linked from For the jury and JUDGES.md.
 - `sample-clip.mp4` and `sample-receipt.json`: the sample record linked from Prove a video, Developers and For the jury. They must sit next to `verifier.html`: its "Try the sample" button (and `verifier.html?sample`) fetches both from the same site. One 60-second test-pattern clip with a test tone, recorded 24 Nov 2026 08:08:20 to 08:09:20 CET by camera `camera-1`, sealed in block 10,653,907 (registry v4). SHA-256 of the clip: `9e825de8438f30996f768a07a51916296ac59c75648d84148e89160c5d4ec4cb`. QoreWitness Verify shows a green "Original, sealed within 1 minute". Check it in a terminal with `pnpm tsx scripts/verify-receipt.ts sample-receipt.json sample-clip.mp4`.
 - `demo-clip.mp4` and `demo-receipt.json`: the old sample, kept so old links keep working. Its window holds a gap, so it shows an orange result.
 

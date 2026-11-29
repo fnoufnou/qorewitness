@@ -71,7 +71,7 @@ Fixes from the first C210 install run (CT 263, home server path). Install line p
 
 ## 0.6.0-beta.1 (27 Nov 2026)
 
-First beta of the Customer Edition. Dashboard status lines in plain words (W8), security review 4 fixes, owner and judge review fixes on the site, QoreWitness Verify with a one-click sample and registry v2 accepted, CI that runs all tests before an image is built, SECURITY.md. Install line pinned to this tag.
+First beta of the Customer Edition. Dashboard status lines in plain words (W8), security review 4 fixes, owner and quality review fixes on the site, QoreWitness Verify with a one-click sample and registry v2 accepted, CI that runs all tests before an image is built, SECURITY.md. Install line pinned to this tag.
 
 - CI: `.github/workflows/test.yml` runs on every push and pull request. It installs with `--frozen-lockfile --ignore-scripts`, compiles the contracts, runs `tsc`, the 276 tests, the reproducible build of QoreWitness Verify and the site link check. The image workflow runs the tests first and builds only when they pass.
 - README: a first screen with badges, the banner and a "Check it in 2 minutes" path (sample clip and receipt, QoreWitness Verify, explorer links). Registry v4 in the live bullet. Explorer links and qor1 forms for every address, plus the sample owner and the fee sponsor. Why not C2PA, Truepic or OpenTimestamps. The test boundary of the pqcVerify mock. Full repository table, clickable docs list and complete credits.

@@ -488,7 +488,7 @@ Sources: https://build.qorechain.io, /rules, /about, /kits. The WebFetch tool pa
 - Credit open source libraries, kits and templates in the README. Copied projects are disqualified.
 - Registration needs GitHub, X and a QoreX testnet address. One GitHub account per person. Age 18+.
 - Checks: automatic plus manual. Finalists may get change requests with 48 h to respond.
-- Special awards worth targeting: Best AI-Native Build ($500, needs `AI_USAGE.md` covering workflow, generated work and human contribution), Top-Quality (7 x $250, needs 70/100 or more and all checks), Regional Award (Europe, 5 x $200), Q-Day Survivor (5 x $200), People's Choice (QoreX vote on mainnet).
+- Special awards this project can qualify for: Best AI-Native Build ($500, needs `AI_USAGE.md` covering workflow, generated work and human contribution), Top-Quality (7 x $250, needs 70/100 or more and all checks), Regional Award (Europe, 5 x $200), Q-Day Survivor (5 x $200), People's Choice (QoreX vote on mainnet).
 
 ### 7.4 Dates (UTC) [V] rules and about pages
 | Date | Event |

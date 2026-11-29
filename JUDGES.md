@@ -1,6 +1,6 @@
 # QoreWitness: guide for jurors
 
-Version 28 Nov 2026
+Version 29 Nov 2026
 
 - **What it is.** Sealed video for home cameras. A recorder signs the fingerprints of each 10-minute window with the camera's own ML-DSA-87 key. The AnchorRegistry contract on QoreChain checks that signature with the `pqcVerify` precompile before it stores anything.
 - **Entry.** Category Post-Quantum dApp, solo builder under the alias fnoufnou. Testnet only (qorechain-diana, EVM chain ID 9800). The PQC precompiles are not on the QoreChain main network yet.
@@ -10,7 +10,7 @@ Jury video (2 min 44 s): https://youtu.be/R8tXUFyxyls
 
 ## Score it in 5 minutes
 
-Steps 1 to 3 need a browser only. Steps 4 and 5 need git, Node 22 and pnpm. Run once:
+Steps 1 to 3 need a browser only. Steps 4 and 5 need git, Node 22 and pnpm. If your machine has no pnpm yet, `corepack enable` adds it (corepack comes with Node), or use `npm install -g pnpm`. Then run once:
 
 ```
 git clone https://github.com/fnoufnou/qorewitness && cd qorewitness
@@ -21,8 +21,8 @@ The install takes about a minute on top of the 5 minutes.
 
 | # | Time | Do this | Expected result |
 |---|---|---|---|
-| 1 | 1 min | Open [the one-click sample check](https://qorewitness.fnoufnou.com/verifier.html?sample). It loads a public clip and its receipt and checks them against the live contract in your browser. | A green "Original". |
-| 2 | 1 min | Press "Try it: change one byte and check again". The page flips one bit in an in-memory copy and runs the same checks. | The result turns red. |
+| 1 | 1 min | Download the [sample evidence file](https://qorewitness.fnoufnou.com/sample-evidence.zip), a ZIP with one real clip from our test camera and its receipt. Open [QoreWitness Verify](https://qorewitness.fnoufnou.com/verifier.html), the public page that anyone uses, and drop the ZIP on it. Nothing is uploaded: the page works in your browser and reads the testnet directly. | A green "Original", with the file name and the recording time (24 Nov 2026, 08:08 to 08:09 CET). |
+| 2 | 1 min | Now break it. Unzip the file and change anything: cut a second off `clips/sample-clip.mp4`, add a byte to it, or change one character in `receipts/sample-receipt.json`. Drop the clip and the receipt on the page again. In a hurry? The button "Try it: change one byte and check again" does the first of these for you. | A changed video gives a red "Changed after sealing". A changed receipt gives "Not confirmed". |
 | 3 | 1 min | Open the [sample anchor transaction](https://explore.qore.network/tx/4E1BE84FC988529DC5A3D6C22AD3094F6724E3C1EC560162330A017B300F7DBD). The explorer opens on mainnet, so switch it to Testnet once at the top of the page. It finds a transaction by its Cosmos hash only. The EVM hash of this transaction is `0xc144eb064bc87a199711ba178493f13bfdee2f48664aa3946404c8ca594fa482`. | Block 10,653,907, a call to registry v4. The call reverts unless `pqcVerify` accepts the camera signature. The explorer marks the transaction "not quantum-safe", because every EVM transaction carries an ECDSA signature. It also shows that the transaction ran inside an EVM window opened with a post-quantum signature. The ML-DSA-87 check of the camera signature runs inside the call, in `pqcVerify`. |
 | 4 | 1 min | Run `pnpm probe:pqc:fuzz` and `pnpm probe:registry`. Both only read the testnet, need no key and send no transaction. About 20 s in total. | Fuzz: 6 positive controls true, 300 mutated inputs, 0 accepted. Registry: 21 of 21 checks as expected. First the gating controls: the live `pqcVerify` accepts a fresh signature and the newest real camera signature, and refuses each with one flipped bit. Then `BadSignature()` from the live contract for forged and replayed seals. |
 | 5 | 1 min | Run `pnpm test`. It takes about 40 s. | 407 tests pass (340 node tests and 67 Solidity tests). |
@@ -31,13 +31,13 @@ Saved runs of step 4 from 28 Nov 2026: [docs/evidence/2026-11-28-live-pqc-fuzz.m
 
 ## Rubric and our evidence
 
-| Criterion (weight) | Evidence | Links |
+| Criterion | Evidence | Links |
 |---|---|---|
-| Works as described (25) | One real home camera has anchored a window every 10 minutes since 9 Nov 2026, on registry v4 since 14 Nov. On 27 Nov 2026 at 23:23 UTC (block 10,876,582) it had more than 1,900 anchors on v4, and v4 held 2,407 anchors from all our devices. The sample in step 1 comes from our test camera, on the same contract. | [camera account](https://explore.qore.network/address/0xD6C6bDfBE567BcE731907789800205Df0B78ca52), [registry v4](https://explore.qore.network/address/0xa1378D6558B32e1f8d37b68cf90e3C93839Da365), [README](README.md) |
-| QoreChain tech usage, verified in the repo and on chain (25) | The contract calls `pqcVerify` (`0x...0A01`) and `pqcKeyStatus` (`0x...0A02`). The agent opens an EVM window scoped to the registry with a hybrid ECDSA + ML-DSA-87 transaction. The SDK kits `@qorechain/pqc`, `@qorechain/sdk` and `@qorechain/evm` are used. | [contracts/QorePqc.sol](contracts/QorePqc.sol), [src/agent/evm-window.ts](src/agent/evm-window.ts), [contracts/README.md](contracts/README.md) |
-| Post-quantum correctness and security (20) | Every state change needs a fresh ML-DSA-87 signature over a domain-separated message. 52 fuzz tests and 6 invariants. 56 hand-made mutants in three rounds (12 by the author, 24 by an independent review, 20 in a follow-up round). 11 survived at first, and each is now caught by a new test. Live probes on 28 Nov 2026: 300 mutated inputs, 0 accepted, and 21 of 21 registry checks, gated on the real camera signature. Official Q-Day Drill, 18 Nov 2026: our proof transaction was accepted, and the official attack log is not published yet. Our own dry run, 9 Nov 2026: 13 attacks with only the ECDSA key, 0 succeeded. Four QCAI audit rounds with every finding mapped. | [docs/TESTING.md](docs/TESTING.md), [docs/AUDIT.md](docs/AUDIT.md), [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md), [docs/LIVE_PROBES.md](docs/LIVE_PROBES.md) |
-| Originality (15) | C2PA and Truepic sign at capture but need a camera or app built for it. OpenTimestamps proves that one file existed. QoreWitness works with cameras people already own, chains every clip to the one before it, and the chain checks the camera's post-quantum signature. | [README: how it compares](README.md#how-qorewitness-compares), [docs/SPEC.md](docs/SPEC.md) |
-| Clarity, UX and documentation (15) | One install line, then four short screens in the browser. A spec, a threat model, an audit map, a testing report and an AI usage log. | [docs/INSTALL.md](docs/INSTALL.md), [docs/SPEC.md](docs/SPEC.md), [AI_USAGE.md](AI_USAGE.md) |
+| Works as described | One real home camera has anchored a window every 10 minutes since 9 Nov 2026, on registry v4 since 14 Nov. On 27 Nov 2026 at 23:23 UTC (block 10,876,582) it had more than 1,900 anchors on v4, and v4 held 2,407 anchors from all our devices. The sample in step 1 comes from our test camera, on the same contract. | [camera account](https://explore.qore.network/address/0xD6C6bDfBE567BcE731907789800205Df0B78ca52), [registry v4](https://explore.qore.network/address/0xa1378D6558B32e1f8d37b68cf90e3C93839Da365), [README](README.md) |
+| QoreChain tech usage, verified in the repo and on chain | The contract calls `pqcVerify` (`0x...0A01`) and `pqcKeyStatus` (`0x...0A02`). The agent opens an EVM window scoped to the registry with a hybrid ECDSA + ML-DSA-87 transaction. The SDK kits `@qorechain/pqc`, `@qorechain/sdk` and `@qorechain/evm` are used. | [contracts/QorePqc.sol](contracts/QorePqc.sol), [src/agent/evm-window.ts](src/agent/evm-window.ts), [contracts/README.md](contracts/README.md) |
+| Post-quantum correctness and security | Every state change needs a fresh ML-DSA-87 signature over a domain-separated message. 52 fuzz tests and 6 invariants. 56 hand-made mutants in three rounds (12 by the author, 24 by an independent review, 20 in a follow-up round). 11 survived at first, and each is now caught by a new test. Live probes on 28 Nov 2026: 300 mutated inputs, 0 accepted, and 21 of 21 registry checks, gated on the real camera signature. Official Q-Day Drill, 18 Nov 2026: our proof transaction was accepted, and the official attack log is not published yet. Our own dry run, 9 Nov 2026: 13 attacks with only the ECDSA key, 0 succeeded. Four QCAI audit rounds with every finding mapped. | [docs/TESTING.md](docs/TESTING.md), [docs/AUDIT.md](docs/AUDIT.md), [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md), [docs/LIVE_PROBES.md](docs/LIVE_PROBES.md) |
+| Originality | C2PA and Truepic sign at capture but need a camera or app built for it. OpenTimestamps proves that one file existed. QoreWitness works with cameras people already own, chains every clip to the one before it, and the chain checks the camera's post-quantum signature. | [README: how it compares](README.md#how-qorewitness-compares), [docs/SPEC.md](docs/SPEC.md) |
+| Clarity, UX and documentation | One install line, then four short screens in the browser. A spec, a threat model, an audit map, a testing report and an AI usage log. | [docs/INSTALL.md](docs/INSTALL.md), [docs/SPEC.md](docs/SPEC.md), [AI_USAGE.md](AI_USAGE.md) |
 
 ## Category requirements: Post-Quantum dApp
 
@@ -78,7 +78,6 @@ Each finding is written up with the evidence. The first one is fixed upstream si
 - Testnet only. The test network can be reset, and a reset removes the seals made in the beta ([docs/THREAT_MODEL.md](docs/THREAT_MODEL.md#two-scopes-the-beta-now-the-product-later)).
 - The owner keys sit on the recorder today. An offline owner key with an anchor-only agent key is designed and a spike passed, but relayed calls emit no EVM logs, so it is not used ([docs/AGENT_KEY.md](docs/AGENT_KEY.md)).
 - An attacker with only the ECDSA key can still send calls to the scoped target. They revert but use window slots and fees. They cannot take value or change state ([docs/TESTNET_FINDINGS.md](docs/TESTNET_FINDINGS.md#q-day-drill-dry-run-9-nov-2026-2345-utc)).
-- The installer is tested end to end on Linux only. Docker Compose on a NAS, Windows and macOS is documented and still has to be tested there.
 - A seal proves that a file has not changed since it was sealed. It does not prove that the scene was real.
 - Custody drill: 10 attacks on the footage. All 5 attacks after anchoring were rejected. 4 of 5 swaps before hashing were flagged and 1 was missed, a swap with footage from the same camera settings ([docs/CUSTODY_DRILL.md](docs/CUSTODY_DRILL.md)).
 - The two live probes are samples of the precompile and the contract on one day. ML-DSA conformance and the security of the chain need other checks.
