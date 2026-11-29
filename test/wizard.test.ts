@@ -521,6 +521,31 @@ describe("wizard: any camera (find, brand, link)", () => {
     assert.equal(reached.length, 2, "no port check after a clear answer");
   });
 
+  it("keeps the camera link after a failed test, without showing its password; no account needed for Other camera (LSC, 29 Nov)", async () => {
+    const paths = dataPaths(mkdtempSync(join(tmpdir(), "qw-link-")));
+    ensureDirs(paths);
+    const tried: string[] = [];
+    const w = new Wizard({
+      paths, chain: mockChain().chain, sponsor: () => { throw new Error("no sponsor"); }, diskFree: () => 500e9,
+      snapshot: async (u) => (tried.push(u), { ok: false, kind: "unreachable", message: "No camera answered at this address.", detail: "" }),
+    });
+    const r1 = await w.post("/setup/camera", { action: "test", host: "192.168.1.162", brand: "other", user: "", password: "", link: "rtsp://192.168.1.162/main", consent: "yes" });
+    assert.match(r1.html!, /No camera answered at this address/);
+    assert.match(r1.html!, /id="link"[^>]*value="rtsp:\/\/192\.168\.1\.162\/main"/, "the link stays in the field");
+    assert.equal(tried[0], "rtsp://192.168.1.162/main", "no account needed");
+    assert.match(r1.html!, /id="user"[^>]*aria-required="false"/);
+    assert.match(r1.html!, /data-accreq hidden> \*/, "no asterisk for Other camera");
+    assert.doesNotMatch(r1.html!, /data-accopt hidden/, "the no-account hint shows");
+    const r2 = await w.post("/setup/camera", { action: "test", host: "", brand: "other", user: "", password: "", link: "rtsp://cam:s3cret@192.168.1.162:8554/main", consent: "yes" });
+    assert.doesNotMatch(r2.html!, /s3cret/, "the password never goes back to the browser");
+    assert.match(r2.html!, /value="rtsp:\/\/cam@192\.168\.1\.162:8554\/main"/);
+    await w.post("/setup/camera", { action: "test", host: "", brand: "other", user: "", password: "", link: "rtsp://cam@192.168.1.162:8554/main", consent: "yes" });
+    assert.equal(tried[2], "rtsp://cam:s3cret@192.168.1.162:8554/main", "the shown link reuses the password from the last test");
+    const tapo = await w.post("/setup/camera", { action: "test", host: "192.168.1.20", brand: "tapo", user: "", password: "", consent: "yes" });
+    assert.match(tapo.html!, /id="user"[^>]*aria-required="true"/);
+    assert.match(tapo.html!, /data-accreq> \*/, "Tapo still needs the account");
+  });
+
   it("chooses the quality for the owner: no quality choice on the picture screen, standard on a small disk (owner, 28 Nov)", async () => {
     const mk = (free: number) => {
       const paths = dataPaths(mkdtempSync(join(tmpdir(), "qw-any-")));

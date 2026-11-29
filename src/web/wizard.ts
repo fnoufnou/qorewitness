@@ -127,6 +127,8 @@ export class Wizard {
   private lastSnapshot?: Buffer;
   /** The last typed camera password, in memory only, so a retry does not need it again. */
   private lastPassword?: { host: string; user: string; password: string };
+  /** The camera link of the last test. The form shows it again without its password, which stays here. */
+  private lastLink?: { shown: string; full: string };
   private scan?: {
     at: number; union: Map<string, FoundCamera>; passes: number; want: number; target: number;
     running?: Promise<void>; skipped?: boolean; soFar?: DiscoverResult; searched?: string[]; network?: string;
@@ -309,7 +311,11 @@ export class Wizard {
       const keep = this.lastPassword && this.lastPassword.host === host && this.lastPassword.user === user ? this.lastPassword.password : undefined;
       const password = form.password || keep || "";
       if (form.password) this.lastPassword = { host, user, password: form.password };
-      const values: CameraFormValues = { host, user, brand: form.brand ?? "", link: form.link ?? "", consent: form.consent === "yes", hasPassword: password !== "" };
+      // A link shown back without its password: use the full link from the last test.
+      const typedLink = (form.link ?? "").trim();
+      const link = this.lastLink && typedLink === this.lastLink.shown ? this.lastLink.full : typedLink;
+      this.lastLink = link ? { shown: linkWithoutPassword(link), full: link } : undefined;
+      const values: CameraFormValues = { host, user, brand: form.brand ?? "", link, consent: form.consent === "yes", hasPassword: password !== "" };
       const fail = async (msg: string, errorField: CameraFormValues["errorField"]) => ({ html: await this.renderCameraForm(csrf, msg, { ...values, errorField }) });
       if (!CAMERA_BRANDS.some((b) => b.id === values.brand)) return fail("Pick the brand of your camera. Not in the list? Pick Other camera.", "brand");
       if (form.consent !== "yes") return fail("Please confirm that your camera films your own property: tick \"My camera films my own property\".", "consent");
@@ -343,7 +349,7 @@ export class Wizard {
       const b = brandById(cam.brand);
       const hint = result.kind === "no_video" || result.kind === "busy" ? b.notes[0] : undefined;
       const msg = cam.brand === "tapo" && hint ? `${result.message} ${hint}` : result.message;
-      return { html: await this.renderCameraForm(csrf, msg, { host: cam.host, user: cam.user, brand: cam.brand ?? "", link: "", consent: true, hasPassword: this.lastPassword?.host === cam.host && this.lastPassword?.user === cam.user, errorField: result.kind === "auth" ? "password" : undefined }, result.detail) };
+      return { html: await this.renderCameraForm(csrf, msg, { host: cam.host, user: cam.user, brand: cam.brand ?? "", link: this.lastLink?.full ?? "", consent: true, hasPassword: this.lastPassword?.host === cam.host && this.lastPassword?.user === cam.user, errorField: result.kind === "auth" ? "password" : undefined }, result.detail) };
     }
     cam.testedAt = new Date().toISOString();
     // Without an injected value, ask the disk that holds /data (the server passes none).
@@ -368,6 +374,7 @@ export class Wizard {
     });
     this.lastSnapshot = result.jpeg;
     this.lastPassword = undefined;
+    this.lastLink = undefined;
     return { html: this.renderPicture(csrf) };
   }
 
@@ -503,6 +510,9 @@ export class Wizard {
         ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0 4px"><span id="cams" style="font-weight:500">Cameras on your network</span>${again}</div><div role="radiogroup" aria-labelledby="cams">${found.map((f) =>
             `<label class="check" style="margin:6px 0"><input type="radio" name="found" value="${esc(f.ip)}"${f.brand ? ` data-brand="${esc(f.brand)}"` : ""}${f.ip === pick ? " checked" : ""}> <span>${esc(cameraLabel(f))}</span></label>`).join("")}</div>`
         : `${this.noCameraNote(found)}${again ? `<div style="text-align:right">${again}</div>` : ""}`;
+    // Other camera and UniFi Protect: the link can hold the account, or the camera has none (LSC, 29 Nov).
+    const accountOptional = Boolean(brand) && brandById(brand as BrandId).fullLink;
+    const req = `<span aria-hidden="true" data-accreq${accountOptional ? " hidden" : ""}> *</span>`;
     const brands = CAMERA_BRANDS.map((b) => `<option value="${b.id}"${b.id === brand ? " selected" : ""}${b.fullLink ? ' data-full="1"' : ""}>${esc(b.name)}</option>`).join("");
     // Focus: the field an error is about, else the error itself, else the first field to fill in.
     const focus = error ? v.errorField ?? "err" : found?.length && pick ? "user" : "host";
@@ -517,9 +527,9 @@ ${error ? `<div class="error" role="alert" id="err" tabindex="-1"${focus === "er
 ${list}
 <label for="host">${found?.length ? "Or type the camera address" : "Camera address"}</label><input id="host" name="host" type="text" inputmode="decimal" autocomplete="off" placeholder="${esc(pick || "192.168.1.20")}" value="${esc(found?.some((f) => f.ip === v.host) ? "" : v.host)}"${fa("host")}>
 ${brand ? `<details data-brandbox style="margin-top:14px"${v.errorField === "brand" ? " open" : ""}><summary>Brand: <b data-brandname>${esc(brandById(brand as BrandId).name)}</b> <span class="hint">· Change</span></summary>` : ""}<label for="brand">Brand<span aria-hidden="true"> *</span></label><select id="brand" name="brand" data-brand aria-required="true"${fa("brand")}><option value="">Choose the brand</option>${brands}</select>${brand ? "</details>" : ""}
-<label for="user">Camera account name<span aria-hidden="true"> *</span></label><input id="user" name="user" type="text" aria-required="true" autocomplete="off" data-lpignore="true" autocapitalize="none" spellcheck="false" value="${esc(v.user)}"${fa("user").replace('aria-describedby="err"', 'aria-describedby="err user-hint"') || ""}${error && v.errorField === "user" ? "" : ' aria-describedby="user-hint"'}><div class="hint" id="user-hint">Type it exactly as in the camera app. Upper and lower case count.</div>
-<label for="password">Camera account password<span aria-hidden="true"> *</span></label><input id="password" name="password" type="password" aria-required="true" autocomplete="new-password"${fa("password")}${v.hasPassword ? ' placeholder="Leave empty to use the password you typed"' : ""}>
-<div data-linkfield><label for="link">Camera link (only for Other camera and UniFi Protect)</label><input id="link" name="link" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="rtsp://..." value="${esc(v.link)}"${fa("link")}></div>
+<label for="user">Camera account name${req}</label><input id="user" name="user" type="text" aria-required="${!accountOptional}" autocomplete="off" data-lpignore="true" autocapitalize="none" spellcheck="false" value="${esc(v.user)}"${fa("user").replace('aria-describedby="err"', 'aria-describedby="err user-hint"') || ""}${error && v.errorField === "user" ? "" : ' aria-describedby="user-hint"'}><div class="hint" id="user-hint">Type it exactly as in the camera app. Upper and lower case count.<span data-accopt${accountOptional ? "" : " hidden"}> Leave the name and password empty when your camera has no account.</span></div>
+<label for="password">Camera account password${req}</label><input id="password" name="password" type="password" aria-required="${!accountOptional}" autocomplete="new-password"${fa("password")}${v.hasPassword ? ' placeholder="Leave empty to use the password you typed"' : ""}>
+<div data-linkfield><label for="link">Camera link (only for Other camera and UniFi Protect)</label><input id="link" name="link" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="rtsp://..." value="${esc(linkWithoutPassword(v.link))}"${fa("link")}></div>
 <label class="check"><input type="checkbox" id="consent" name="consent" value="yes" aria-required="true"${v.consent ? " checked" : ""}${fa("consent")}> <span>My camera films my own property.<span aria-hidden="true"> *</span></span></label>
 <p class="hint">Clips keep sound when your camera's microphone is on. You can switch it off in your camera's app at any time.</p>
 <button>Test camera</button><div class="hint">The test takes up to 15 seconds.</div>
@@ -642,4 +652,16 @@ interface CameraFormValues {
   hasPassword?: boolean;
   /** The field the error is about: it gets the focus and aria-invalid. */
   errorField?: "host" | "brand" | "user" | "password" | "link" | "consent";
+}
+
+/** "rtsp://user:secret@host/path" -> "rtsp://user@host/path". Anything that is no URL comes back as it is. */
+export function linkWithoutPassword(link: string): string {
+  try {
+    const u = new URL(link);
+    if (!u.password) return link;
+    u.password = "";
+    return u.toString();
+  } catch {
+    return link;
+  }
 }
