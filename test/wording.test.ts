@@ -105,7 +105,8 @@ describe("wording: QoreWitness Verify page", () => {
     const main = readFileSync("web/verifier/main.ts", "utf8");
     const build = readFileSync("scripts/build-verifier.mjs", "utf8");
     assert.match(html, /<button id="sample" type="button"[^>]*>Try the sample<\/button>/);
-    assert.match(html, /change one byte and watch the result turn red/);
+    assert.match(html, /sample-evidence\.zip/);
+    assert.match(html, /sample-evidence-tampered\.zip/);
     assert.match(main, /"sample-clip\.mp4"/);
     assert.match(main, /"sample-receipt\.json"/);
     assert.match(main, /URLSearchParams\(location\.search\)\.has\("sample"\)/);

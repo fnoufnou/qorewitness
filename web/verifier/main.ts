@@ -199,7 +199,7 @@ async function trySample(): Promise<void> {
     }));
     await start(files);
   } catch {
-    render({ level: "bad", headline: "Could not load the sample", detail: "Download the clip and the receipt with the links above, then choose both files here.", notes: [], clips: [] });
+    render({ level: "bad", headline: "Could not load the sample", detail: "Download the evidence file with the link above, then drop it here.", notes: [], clips: [] });
   } finally {
     sampleBtn.disabled = false;
   }

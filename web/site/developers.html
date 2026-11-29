@@ -111,7 +111,7 @@ verifier (static page or CLI): clip + receipt
 </tbody></table></div>
 <dl class="kv" style="margin-top:20px">
 <dt>Sample record</dt><dd>Block 10,653,907 (24 Nov 2026, 08:10 CET), one 60-second clip recorded 08:08 to 08:09 CET by the test camera of our test computer: a test pattern with a burned-in clock and a test tone, both fingerprints (receipt v3), sealed within 1 minute. <a href="https://explore.qore.network/tx/4E1BE84FC988529DC5A3D6C22AD3094F6724E3C1EC560162330A017B300F7DBD">Anchor transaction</a> (EVM hash <code class="break">0xc144eb064bc87a199711ba178493f13bfdee2f48664aa3946404c8ca594fa482</code>). Files: <a href="sample-clip.mp4">clip</a> and <a href="sample-receipt.json">receipt</a>, or <a href="verifier.html?sample">try it in QoreWitness Verify</a>.</dd>
-<dt>QoreWitness Verify SHA-256</dt><dd><code>0f3c7558c822e04fa3568021e479abd3e6e0b1e8dd0dfd11d4cac8ddbdaf87b2</code><br><span class="small muted">Build it with <code>pnpm build:verifier</code> and compare.</span></dd>
+<dt>QoreWitness Verify SHA-256</dt><dd><code>680d1b927f0896b9f52f861e79822ee73989fefa44277343283a89c2f4247662</code><br><span class="small muted">Build it with <code>pnpm build:verifier</code> and compare.</span></dd>
 <dt>Check a receipt in a terminal</dt><dd><code>pnpm tsx scripts/verify-receipt.ts sample-receipt.json sample-clip.mp4</code></dd>
 <dt>Without our code</dt><dd><code>python3 tools/verify_receipt.py &lt;receipt&gt; &lt;file&gt;</code> (standard library only)</dd>
 <dt>Run the tests</dt><dd><code>pnpm test</code> (407 automated tests on 28 Nov 2026, with fuzz and invariant tests for the contracts). Contract tests mock the precompiles. <code>pnpm probe:pqc</code>, <code>pnpm probe:pqc:fuzz</code> and <code>pnpm probe:registry</code> check real ML-DSA-87 signatures against the live <code>pqcVerify</code> and the live contract, with no key and no transaction.</dd>
@@ -162,7 +162,7 @@ verifier (static page or CLI): clip + receipt
 <nav aria-label="Trust"><h2>Trust</h2><ul><li><a href="trust.html">Trust and limits</a></li><li><a href="faq.html">FAQ</a></li><li><a href="developers.html">Developers</a></li><li><a href="jury.html">For the jury</a></li></ul></nav>
 <nav aria-label="Open"><h2>Open</h2><ul><li><a href="verifier.html">QoreWitness Verify</a></li><li><a href="https://github.com/fnoufnou/qorewitness">GitHub</a></li><li><a href="https://x.com/fnoufnou">@fnoufnou on X</a></li><li><a href="https://discord.gg/qorechain">QoreChain Discord</a></li></ul></nav>
 </div>
-<div class="legal"><p>© 2026 fnoufnou. QoreWitness is open source under the <a href="https://github.com/fnoufnou/qorewitness/blob/main/LICENSE">Apache License 2.0</a>.</p><p>QoreChain, TP-Link, Tapo and other names are trademarks of their respective owners. <a href="trust.html">Trust and limits</a></p></div>
+<div class="legal"><p>© 2026 fnoufnou. QoreWitness is open source under the <a href="https://github.com/fnoufnou/qorewitness/blob/main/LICENSE">Apache License 2.0</a>.</p><p>QoreChain, TP-Link, Tapo, LSC and other names are trademarks of their respective owners. <a href="trust.html">Trust and limits</a></p></div>
 </div></footer>
 <script src="assets/site.js?v=47361f33fc" defer></script>
 </body>
