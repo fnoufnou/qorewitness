@@ -223,7 +223,7 @@ describe("wizard: browser setup over HTTP (mocked chain, camera and sponsor)", (
     const done = (await b.get("/setup/done")).body;
     assert.match(done, /Sealing started/);
     assert.match(done, /http:\/\/192\.168\.1\.50:8080/);
-    assert.doesNotMatch(done, /Back up that folder|close this page|never asks for your passwords/, "no friction lines (Pieter, 28 Nov)");
+    assert.doesNotMatch(done, /Back up that folder|close this page|never asks for your passwords/, "no friction lines (owner, 28 Nov)");
     const info = JSON.parse(readFileSync(t.paths.accountJson, "utf8"));
     assert.equal(info.plan, "sponsored");
     assert.ok(existsSync(t.paths.done));
@@ -521,7 +521,7 @@ describe("wizard: any camera (find, brand, link)", () => {
     assert.equal(reached.length, 2, "no port check after a clear answer");
   });
 
-  it("chooses the quality for the owner: no quality choice on the picture screen, standard on a small disk (Pieter, 28 Nov)", async () => {
+  it("chooses the quality for the owner: no quality choice on the picture screen, standard on a small disk (owner, 28 Nov)", async () => {
     const mk = (free: number) => {
       const paths = dataPaths(mkdtempSync(join(tmpdir(), "qw-any-")));
       ensureDirs(paths);
@@ -575,7 +575,7 @@ describe("wizard: any camera (find, brand, link)", () => {
     assert.match(renderLogin(), /id="pw"[^>]* autofocus/);
   });
 
-  it("marks the required fields, and the picked camera's address is the placeholder (Pieter, 28 Nov)", async () => {
+  it("marks the required fields, and the picked camera's address is the placeholder (owner, 28 Nov)", async () => {
     const t = wiz();
     const html = await t.w.render("camera", "x", "http://192.168.1.228:8080");
     assert.match(html, /Fields with \* are required\./);

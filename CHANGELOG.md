@@ -25,7 +25,7 @@ Newest first. Dates in UTC. Dependency updates follow the checks in the "Depende
 
 ## 0.6.0-beta.6 (28 Nov 2026)
 
-Pieter's third round of notes.
+Third round of owner notes.
 
 - Dashboard: the latest picture of the camera (one frame of the newest finished clip, at most once a minute, login needed).
 - Setup forms: the focus goes to the first field to fill in, or to the field an error is about. That field gets aria-invalid and points to the error (WCAG 2.4.3, 3.3.1). Pairing code, password and login fields too.

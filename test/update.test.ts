@@ -11,7 +11,7 @@ import { createHandler } from "../src/web/server.js";
 import { currentVersion, fetchLatestVersion, isNewer, updateCommands } from "../src/web/update.js";
 import type { Wizard } from "../src/web/wizard.js";
 
-// Pieter, 28 Nov: check for updates once a day and on demand, show one command to update.
+// owner, 28 Nov: check for updates once a day and on demand, show one command to update.
 describe("update check (src/web/update.ts)", () => {
   it("orders versions, betas before the release", () => {
     assert.ok(isNewer("0.6.0-beta.9", "0.6.0-beta.8"));

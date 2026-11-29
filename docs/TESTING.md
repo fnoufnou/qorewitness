@@ -6,7 +6,7 @@ How the contracts are tested, what the tests show and what they do not show.
 
 | Place | Runner | What it covers |
 |---|---|---|
-| `test/*.test.ts` | Hardhat node test runner with viem | 321 tests. Contracts (54 in `test/AnchorRegistry.test.ts`), agent, setup, dashboard, fee sponsor, installer, verifier, live probe logic |
+| `test/*.test.ts` | Hardhat node test runner with viem | 340 tests. Contracts (54 in `test/AnchorRegistry.test.ts`), agent, setup, dashboard, fee sponsor, installer, verifier, live probe logic |
 | `test/solidity/Signatures.t.sol` | Hardhat Solidity tests | Signature binding, domain separation, replay, key format, key status forms |
 | `test/solidity/AnchorWindows.t.sol` | Hardhat Solidity tests | Stored anchor record and its exact events, changed claim fields, window rules, refBlock rules, revoke and rotate effects, segment proofs on a stored window |
 | `test/solidity/DeviceAndViews.t.sol` | Hardhat Solidity tests | Device records, exact device events, status changes, per-owner nonces, `verifyAnchor` shapes, the possession flag of the constructor |
@@ -102,7 +102,7 @@ The fuzz seed is set there too (`0x7727ea51...720450bc`, the Hardhat default), s
 QW_FUZZ_SEED=0x1234 pnpm test:sol
 ```
 
-Counts on 28 Nov 2026: 321 node tests and 67 Solidity tests (52 fuzz tests, 6 invariants, 9 unit tests), 388 in total.
+Counts on 28 Nov 2026: 340 node tests and 67 Solidity tests (52 fuzz tests, 6 invariants, 9 unit tests), 407 in total.
 
 ## Coverage
 

@@ -12,7 +12,7 @@ import { latestFrame } from "../src/web/camera.js";
 import { createHandler } from "../src/web/server.js";
 import type { Wizard } from "../src/web/wizard.js";
 
-// Pieter, 28 Nov: show a still of the camera on the dashboard.
+// owner, 28 Nov: show a still of the camera on the dashboard.
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8]), Buffer.alloc(200, 1)]);
 
