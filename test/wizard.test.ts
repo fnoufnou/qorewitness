@@ -605,7 +605,7 @@ describe("wizard: any camera (find, brand, link)", () => {
     const html = await t.w.render("camera", "x", "http://192.168.1.228:8080");
     assert.match(html, /Fields with \* are required\./);
     for (const id of ["brand", "user", "password", "consent"]) assert.match(html, new RegExp(`id="${id}"[^>]*aria-required="true"`), id);
-    assert.match(html, /Camera account name<span aria-hidden="true"> \*<\/span>/);
+    assert.match(html, /Camera account name<span aria-hidden="true" data-accreq> \*<\/span>/);
     assert.match(html, /id="host"[^>]*placeholder="192\.168\.1\.20"/, "the preselected camera");
   });
 
