@@ -2,6 +2,10 @@
 
 Newest first. Dates in UTC. Dependency updates follow the checks in the "Dependencies" section below.
 
+## Unreleased
+
+- Dashboard, update card: on Docker Desktop for Windows the command starts with `curl.exe`, so it pastes into PowerShell as it is. The box knows it runs on Windows when the dashboard is open on the box itself (localhost) in a Windows browser. Elsewhere the card keeps `curl` and the Windows hint. Test in test/update.test.ts.
+
 ## 0.6.0-beta.11 (29 Nov 2026)
 
 Setup and dashboard polish from the owner's Windows run.

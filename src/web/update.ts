@@ -57,12 +57,24 @@ export async function fetchLatestVersion(url = UPDATE_URL, timeoutMs = 5000, f: 
 /**
  * The commands for this kind of install. installer: set up with install.sh (Raspberry Pi, Linux,
  * home server), which writes QW_UI_PUBLIC_URL. Otherwise the Compose paste (NAS, Windows, Mac).
+ * windows: the box runs on Windows, so PowerShell needs curl.exe (plain curl is another command there).
  */
-export function updateCommands(version: string, installer: boolean): string[] {
+export function updateCommands(version: string, installer: boolean, windows = false): string[] {
   if (!key(version)) return [];
   const tag = `v${version}`;
   if (installer) return [`curl -fsSL ${REPO_RAW}/${tag}/install.sh | bash -s -- --yes`];
-  return [`curl -fsSLO ${REPO_RAW}/${tag}/docker-compose.yml`, `docker compose up -d`];
+  return [`${windows ? "curl.exe" : "curl"} -fsSLO ${REPO_RAW}/${tag}/docker-compose.yml`, `docker compose up -d`];
+}
+
+/**
+ * True when the box runs on Windows, as far as we can tell from inside Docker: the
+ * dashboard is open on this computer itself (localhost, which only Docker Desktop
+ * setups use) in a Windows browser. A NAS opened from a Windows laptop is not Windows.
+ */
+export function runsOnWindows(host: string | undefined, userAgent: string | undefined): boolean {
+  const name = (host ?? "").replace(/:\d+$/, "").replace(/^\[|\]$/g, "").toLowerCase();
+  const local = name === "localhost" || name === "127.0.0.1" || name === "::1";
+  return local && /\bWindows NT\b/.test(userAgent ?? "");
 }
 
 export interface UpdateView {
@@ -72,4 +84,6 @@ export interface UpdateView {
   /** The on-demand check just ran: "latest" or "failed". */
   result?: "latest" | "failed";
   installer: boolean;
+  /** Docker Desktop on Windows (see runsOnWindows): show curl.exe. */
+  windows?: boolean;
 }

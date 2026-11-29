@@ -32,7 +32,7 @@ import { cameraReachable, latestFrame, snapshot, streamEndpoint } from "./camera
 import { discoverCameras, lanRangesOrCommon } from "./discover.js";
 import { evidenceForm, evidencePage, parseRange, planEvidence, writeZip } from "./evidence.js";
 import { CSP, esc, layout } from "./html.js";
-import { UPDATE_EVERY_MS, currentVersion, fetchLatestVersion, isNewer, updateCommands, type UpdateView } from "./update.js";
+import { UPDATE_EVERY_MS, currentVersion, fetchLatestVersion, isNewer, runsOnWindows, updateCommands, type UpdateView } from "./update.js";
 import { SponsorClient, type SponsorAnswer } from "./sponsor.js";
 import {
   boxHealth, cameraStale, collectStatus, daysText, health, RECEIPT_NAME, sealResetSeen, sponsorFacts, type BoxHealth, type LocalStatus,
@@ -211,9 +211,9 @@ export function dashboardPage(v: DashboardView): string {
   const tech = s.latest.filter((a) => a.txHash).map((a) => `${esc(utcTime(a.windowStart))}: <a href="${EXPLORER}/tx/${esc(a.txHash)}" rel="noreferrer" target="_blank">block ${esc(a.blockNumber ?? "")}</a>, ${esc(a.segments)} clips, <a href="/receipts/${encodeURIComponent(a.file)}" download>receipt</a>`).join("<br>");
   const u = v.update;
   const newer = u?.latest && isNewer(u.latest, u.current) ? u.latest : undefined;
-  const cmds = newer ? updateCommands(newer, u!.installer) : [];
+  const cmds = newer ? updateCommands(newer, u!.installer, u!.windows) : [];
   const updateCard = newer && cmds.length ? `<div class="card" role="status"><strong>QoreWitness ${esc(newer)} is available.</strong> You have ${esc(u!.current)}.
-<details style="margin-top:8px"><summary>Update</summary><p>${u!.installer ? "On the QoreWitness computer, paste:" : "In the qorewitness folder on the QoreWitness computer, paste:"}</p><pre class="mono" id="upd" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(cmds.join("\n"))}</pre><button type="button" class="secondary" data-copy="upd">Copy</button>${u!.installer ? "" : `<p class="hint">On Windows, type curl.exe instead of curl.</p>`}<p class="hint">Your camera, keys and seals stay. Recording pauses for about a minute.</p></details></div>` : "";
+<details style="margin-top:8px"><summary>Update</summary><p>${u!.installer ? "On the QoreWitness computer, paste:" : "In the qorewitness folder on the QoreWitness computer, paste:"}</p><pre class="mono" id="upd" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(cmds.join("\n"))}</pre><button type="button" class="secondary" data-copy="upd">Copy</button>${u!.installer || u!.windows ? "" : `<p class="hint">On Windows, type curl.exe instead of curl.</p>`}<p class="hint">Your camera, keys and seals stay. Recording pauses for about a minute.</p></details></div>` : "";
   // After "Check for updates" the answer shows at the top of the page, where the page opens (owner, 29 Nov).
   const updateResult = u?.result === "latest" && !newer
     ? `<div class="status ok" role="status"><span class="dot"></span><div><strong>You have the latest version.</strong><p>QoreWitness ${esc(u.current)}</p></div></div>`
@@ -281,7 +281,7 @@ export function createHandler(o: ServerOptions) {
   }
   const camCheck = cached(60_000, now, (e: { host: string; port: number }) => ask(() => o.cameraCheck!(e.host, e.port)));
 
-  async function dashboard(res: ServerResponse, csrf: string, json: boolean, result?: string) {
+  async function dashboard(res: ServerResponse, csrf: string, json: boolean, result?: string, windows = false) {
     const info = readAccountInfo(p);
     const camEnv = readEnvFile(p.cameraEnv);
     const device = info?.device ?? camEnv.QW_DEVICE ?? "camera";
@@ -311,7 +311,7 @@ export function createHandler(o: ServerOptions) {
     });
     if (json) return send(res, 200, "application/json", JSON.stringify({ ...status, health: h, plan: info?.plan, balanceUqor: bal }));
     return html(res, 200, device, dashboardPage({ status, health: h, info, balanceUqor: bal, retentionDays: Number(camEnv.QW_RETENTION_DAYS ?? 14), csrf,
-      update: { current, latest: upd.latest, checkedAt: upd.at, installer: Boolean(process.env.QW_UI_PUBLIC_URL), result: result === "latest" || result === "failed" ? result : undefined },
+      update: { current, latest: upd.latest, checkedAt: upd.at, installer: Boolean(process.env.QW_UI_PUBLIC_URL), windows, result: result === "latest" || result === "failed" ? result : undefined },
     }), { refresh: 60, wide: true, evidence: true });
   }
 
@@ -439,7 +439,7 @@ export function createHandler(o: ServerOptions) {
     if (path === "/setup" || path.startsWith("/setup/")) {
       return html(res, 404, "Setup finished", `<div class="card"><h1>Setup is finished</h1><p>QoreWitness is set up. Changes to the camera come in a later version.</p><a class="btn" href="/">Open my dashboard</a></div>`);
     }
-    if (req.method === "GET" && path === "/") return dashboard(res, csrf, false, url.searchParams.get("update") ?? undefined);
+    if (req.method === "GET" && path === "/") return dashboard(res, csrf, false, url.searchParams.get("update") ?? undefined, runsOnWindows(req.headers.host, req.headers["user-agent"]));
     if (req.method === "POST" && path === "/update/check") {
       const ok = await checkUpdate(true);
       return redirect(res, `/?update=${ok ? "latest" : "failed"}`);

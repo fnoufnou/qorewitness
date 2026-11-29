@@ -8,7 +8,7 @@ import { describe, it } from "node:test";
 import { dataPaths, ensureDirs } from "../src/setup/steps.js";
 import { csrfToken, issueSession, sessionSecret, setPassword } from "../src/web/auth.js";
 import { createHandler } from "../src/web/server.js";
-import { currentVersion, fetchLatestVersion, isNewer, updateCommands } from "../src/web/update.js";
+import { currentVersion, fetchLatestVersion, isNewer, runsOnWindows, updateCommands } from "../src/web/update.js";
 import type { Wizard } from "../src/web/wizard.js";
 
 // owner, 28 Nov: check for updates once a day and on demand, show one command to update.
@@ -28,6 +28,19 @@ describe("update check (src/web/update.ts)", () => {
     assert.deepEqual(updateCommands("0.6.0-beta.9", true), ["curl -fsSL https://raw.githubusercontent.com/fnoufnou/qorewitness/v0.6.0-beta.9/install.sh | bash -s -- --yes"]);
     assert.deepEqual(updateCommands("0.6.0-beta.9", false), ["curl -fsSLO https://raw.githubusercontent.com/fnoufnou/qorewitness/v0.6.0-beta.9/docker-compose.yml", "docker compose up -d"]);
     assert.deepEqual(updateCommands("$(reboot)", true), []);
+    assert.equal(updateCommands("0.6.0-beta.9", false, true)[0], "curl.exe -fsSLO https://raw.githubusercontent.com/fnoufnou/qorewitness/v0.6.0-beta.9/docker-compose.yml");
+    assert.match(updateCommands("0.6.0-beta.9", true, true)[0], /^curl -fsSL /, "the installer runs on Linux");
+  });
+
+  it("knows Windows only when the dashboard is open on the box itself (Pieter, 29 Nov)", () => {
+    const win = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0";
+    const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Safari/605.1.15";
+    assert.ok(runsOnWindows("localhost:8080", win));
+    assert.ok(runsOnWindows("127.0.0.1:8080", win));
+    assert.ok(runsOnWindows("[::1]:8080", win));
+    assert.ok(!runsOnWindows("localhost:8080", mac));
+    assert.ok(!runsOnWindows("192.168.1.50:8080", win), "a NAS seen from a Windows laptop");
+    assert.ok(!runsOnWindows(undefined, win));
   });
 
   it("reads version.json and refuses anything else", async () => {
