@@ -17,6 +17,7 @@ Video used to settle an argument. Now that anyone can edit or generate convincin
 
 - Website and setup guide: https://qorewitness.fnoufnou.com
 - Check a recording: [QoreWitness Verify](https://qorewitness.fnoufnou.com/verifier.html)
+- The jury video (2:58, the product and the chain at work): https://youtu.be/R8tXUFyxyls
 - A short film about the idea: https://youtu.be/RSHszgfsqm8
 
 ## How it works
