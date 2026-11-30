@@ -32,7 +32,7 @@ describe("update check (src/web/update.ts)", () => {
     assert.match(updateCommands("0.6.0-beta.9", true, true)[0], /^curl -fsSL /, "the installer runs on Linux");
   });
 
-  it("knows Windows only when the dashboard is open on the box itself (Pieter, 29 Nov)", () => {
+  it("knows Windows only when the dashboard is open on the box itself (owner, 29 Nov)", () => {
     const win = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0";
     const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_5) AppleWebKit/605.1.15 Safari/605.1.15";
     assert.ok(runsOnWindows("localhost:8080", win));

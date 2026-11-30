@@ -1188,6 +1188,8 @@ if (live) {
   const urls = ["", ...PAGES.filter((f) => f !== "index.html"), "verifier.html"];
   // The newest version, for the update check of the boxes (src/web/update.ts reads only "version").
   writeFileSync(join(root, "version.json"), JSON.stringify({ version: TAG.replace(/^v/, "") }) + "\n");
+  // /install.sh on the site is the installer of this release, so the update command and the install line match.
+  copyFileSync(join(repo, "install.sh"), join(root, "install.sh"));
   writeFileSync(join(root, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `<url><loc>${SITE}/${u}</loc></url>`).join("\n")}
