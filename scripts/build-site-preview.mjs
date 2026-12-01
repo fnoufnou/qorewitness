@@ -1050,6 +1050,13 @@ page({
 <li>The keys of the owner account sit on the recorder today. An agent-key mode is designed and a spike passed on the testnet, but relayed calls emit no EVM logs, so it waits until after the submission (<a href="${GHDOC("AGENT_KEY.md")}" target="_blank" rel="noopener">notes</a>).</li>
 <li>A seal proves that a file has not changed since it was sealed. It cannot prove that the scene was real.</li>
 </ul>
+<h3 style="margin:40px 0 10px">What if lattice signatures weaken?</h3>
+<p>On 30 Nov 2026, Anthropic published a quantum algorithm on module lattices, the maths behind ML-KEM and ML-DSA. Its authors and a review group of cryptographers say it is far from practical for the ML-DSA parameter sets. It is not yet peer reviewed. If lattice signatures ever do weaken, this is what it means for QoreWitness:</p>
+<ul class="limits">
+<li>The proof of a video rests on its fingerprints (SHA-256 and SHA3-256) and on the block that holds them. Lattice results do not touch these hash functions.</li>
+<li>Seals already on chain keep their value. A forged signature would let someone add new seals in a camera&#39;s name, but it cannot place a changed video into an old block, as long as the chain&#39;s history holds.</li>
+<li>The ML-DSA-87 device signature decides who may add seals. If needed, a new registry version can check another scheme, for example a hash-based one such as SLH-DSA, once QoreChain offers it. Receipts name their registry, so old and new seals both stay checkable.</li>
+</ul>
 <div class="btns" style="margin-top:28px"><a class="btn primary" href="developers.html" target="_blank" rel="noopener">Full technical detail ${ico("arrow")}</a><a class="btn" href="${GHDOC("SPEC.md")}" target="_blank" rel="noopener">Spec</a><a class="btn" href="${GHDOC("TESTNET_FINDINGS.md")}" target="_blank" rel="noopener">Testnet findings</a><a class="btn" href="${GHDOC("CUSTODY_DRILL.md")}" target="_blank" rel="noopener">Custody drill</a></div>
 </div></section>`,
 });
