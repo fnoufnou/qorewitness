@@ -83,14 +83,7 @@ Each finding is written up with the evidence. The first one is fixed upstream si
 - A seal proves that a file has not changed since it was sealed. It does not prove that the scene was real.
 - Custody drill: 10 attacks on the footage. All 5 attacks after anchoring were rejected. 4 of 5 swaps before hashing were flagged and 1 was missed, a swap with footage from the same camera settings ([docs/CUSTODY_DRILL.md](docs/CUSTODY_DRILL.md)).
 - The two live probes are samples of the precompile and the contract on one day. ML-DSA conformance and the security of the chain need other checks.
-
-## What if lattice signatures weaken?
-
-On 30 Nov 2026, Anthropic published a quantum algorithm on module lattices, the maths behind ML-KEM and ML-DSA. Its authors and a review group of cryptographers say it is far from practical for the ML-DSA parameter sets. It is not yet peer reviewed. If lattice signatures ever do weaken, this is what it means for QoreWitness:
-
-- The proof of a video rests on its fingerprints (SHA-256 and SHA3-256) and on the block that holds them. Lattice results do not touch these hash functions.
-- Seals already on chain keep their value. A forged signature would let someone add new seals in a camera's name, but it cannot place a changed video into an old block, as long as the chain's history holds.
-- The ML-DSA-87 device signature decides who may add seals. If needed, a new registry version can check another scheme, for example a hash-based one such as SLH-DSA, once QoreChain offers it. Receipts name their registry, so old and new seals both stay checkable.
+- Lattice signatures: the 30 Nov 2026 module-lattice papers and what they would mean for QoreWitness are on the jury page ([What if lattice signatures weaken?](https://qorewitness.fnoufnou.com/jury.html#lattice)).
 
 ## Built during the fest
 
