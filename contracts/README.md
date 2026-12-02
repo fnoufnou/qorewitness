@@ -16,10 +16,10 @@ All on the QoreChain test network qorechain-diana (EVM chain ID 9800). Compiler:
 
 | Registry | Address | Source |
 |---|---|---|
-| v4 (live since 14 Nov 2026) | [0xa1378D6558B32e1f8d37b68cf90e3C93839Da365](https://explore.qore.network/address/0xa1378D6558B32e1f8d37b68cf90e3C93839Da365) | Commit `6fccf05`, flattened in [docs/audit/AnchorRegistry.v4.flat.sol](../docs/audit/AnchorRegistry.v4.flat.sol) (SHA-256 `2e532218a16cd111fbb4bf96fc4cd52b66f936801ef44ad8291f00a0efdd2080`) |
-| v3 (12 Nov 2026) | [0x238A1D989c1f0561d4DD51d4B322C491A5cb1CD2](https://explore.qore.network/address/0x238A1D989c1f0561d4DD51d4B322C491A5cb1CD2) | Commit `404010e`, flattened in [docs/audit/AnchorRegistry.v3.flat.sol](../docs/audit/AnchorRegistry.v3.flat.sol) |
-| v2 (9 Nov 2026) | [0x1854EeE2A659F4f39A05d5832cceC405E8045336](https://explore.qore.network/address/0x1854EeE2A659F4f39A05d5832cceC405E8045336) | Commit `a10def6` (audit stage 1 input) |
-| v1 (9 Nov 2026) | [0xA73d4347b50C2A373533915d698Bf03a01c65aAF](https://explore.qore.network/address/0xA73d4347b50C2A373533915d698Bf03a01c65aAF) | Commit `b244b44` (first contracts) |
+| v4 (live since 14 Nov 2026) | [0xa1378D6558B32e1f8d37b68cf90e3C93839Da365](https://explore.qore.network/address/0xa1378D6558B32e1f8d37b68cf90e3C93839Da365?network=testnet) | Commit `6fccf05`, flattened in [docs/audit/AnchorRegistry.v4.flat.sol](../docs/audit/AnchorRegistry.v4.flat.sol) (SHA-256 `2e532218a16cd111fbb4bf96fc4cd52b66f936801ef44ad8291f00a0efdd2080`) |
+| v3 (12 Nov 2026) | [0x238A1D989c1f0561d4DD51d4B322C491A5cb1CD2](https://explore.qore.network/address/0x238A1D989c1f0561d4DD51d4B322C491A5cb1CD2?network=testnet) | Commit `404010e`, flattened in [docs/audit/AnchorRegistry.v3.flat.sol](../docs/audit/AnchorRegistry.v3.flat.sol) |
+| v2 (9 Nov 2026) | [0x1854EeE2A659F4f39A05d5832cceC405E8045336](https://explore.qore.network/address/0x1854EeE2A659F4f39A05d5832cceC405E8045336?network=testnet) | Commit `a10def6` (audit stage 1 input) |
+| v1 (9 Nov 2026) | [0xA73d4347b50C2A373533915d698Bf03a01c65aAF](https://explore.qore.network/address/0xA73d4347b50C2A373533915d698Bf03a01c65aAF?network=testnet) | Commit `b244b44` (first contracts) |
 
 ### Check the v4 source yourself
 
@@ -46,6 +46,6 @@ The tests run on the Hardhat simulated chain. That chain does not have the QoreC
 Real ML-DSA-87 is checked on chain, by the real precompile:
 
 - `pnpm probe:pqc` calls the live `pqcVerify` with no funds needed. Valid signatures pass. A changed bit, a short signature, a wrong message and an empty message fail. Results: [docs/TESTNET_FINDINGS.md](../docs/TESTNET_FINDINGS.md).
-- Every live seal goes through `pqcVerify` inside registry v4. See all seals on the [explorer](https://explore.qore.network/address/0xa1378D6558B32e1f8d37b68cf90e3C93839Da365).
+- Every live seal goes through `pqcVerify` inside registry v4. See all seals on the [explorer](https://explore.qore.network/address/0xa1378D6558B32e1f8d37b68cf90e3C93839Da365?network=testnet).
 - Q-Day Drill dry run (9 Nov 2026): a forged revoke, a forged anchor, an attacker device and a key rotation to an attacker key were mined and reverted on chain. Log: [docs/TESTNET_FINDINGS.md](../docs/TESTNET_FINDINGS.md).
 - After a key rotation, an anchor with the old key reverted with `DeviceKeyMismatch` on registry v2 (tx list in the same file).

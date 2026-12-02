@@ -30,10 +30,12 @@ const TAG = "v0.6.0-beta.12"; // the release the install line runs; the "read th
 const INSTALL = `ssh -t USER@IP-ADDRESS "curl -fsSL https://raw.githubusercontent.com/fnoufnou/qorewitness/${TAG}/install.sh | bash -s -- --yes"`;
 const VERIFIER_SHA = "680d1b927f0896b9f52f861e79822ee73989fefa44277343283a89c2f4247662";
 const REGISTRY = "0xa1378D6558B32e1f8d37b68cf90e3C93839Da365";
-// The explorer opens on mainnet. Readers must switch it to Testnet once (a cookie), so every page that links it says so.
+// The explorer opens on mainnet by default. ?network=testnet opens a link on testnet, also for a first-time visitor (QoreChain team, 1 Dec 2026).
 const EXPLORER = "https://explore.qore.network";
-const exAddr = (a) => `${EXPLORER}/address/${a}`;
-const exTx = (h) => `${EXPLORER}/tx/${h}`;
+const NET = "?network=testnet";
+const EXPLORER_TESTNET = `${EXPLORER}/${NET}`;
+const exAddr = (a) => `${EXPLORER}/address/${a}${NET}`;
+const exTx = (h) => `${EXPLORER}/tx/${h}${NET}`;
 /** Testnet accounts, EVM hex and the same 20 bytes as a qor1 (bech32) address. Checked with @scure/base on 27 Nov 2026. */
 const ACCOUNTS = {
   camera: { hex: "0xD6C6bDfBE567BcE731907789800205Df0B78ca52", qor: "qor16mrtm7l9v77wwvvsw7ycqqs9mu9h3jjj0785k7" },
@@ -1009,7 +1011,7 @@ page({
 <li class="step"><h3>Download a real recording and its receipt</h3><div class="body"><p><a class="btn primary" href="${UP}sample-evidence.zip" download>Download the sample evidence file ${ico("arrow")}</a></p><p>This is a small ZIP with one minute of video from our test camera, recorded on 24 Nov 2026, the receipt that QoreWitness wrote when it sealed that minute, and a short read-me. It is exactly what a camera owner would send to an insurer or a neighbour.</p></div></li>
 <li class="step"><h3>Check it the way anyone would</h3><div class="body"><p>Open ${VERIFY}. This is the public page for everybody, with no account and no special access for the jury. Drop the ZIP on it. Nothing is uploaded: the page works in your own browser, takes the fingerprints of the clip again and compares them with the record on the QoreChain test network. You should get a green <b>Original</b>, with the name of your file and the time it was recorded.</p><p class="small">Curious about the page itself? It is one self-contained HTML file with SHA-256 <code class="break">${VERIFIER_SHA}</code>. Rebuild it with <code>pnpm build:verifier</code> and compare.</p></div></li>
 <li class="step"><h3>Now try to fool it</h3><div class="body"><p>This is the fun part. Unzip the file and change anything you like, or <a href="${UP}sample-evidence-tampered.zip" download>download a tampered file here</a>. Cut a second off the video, re-save it in an editor, or open the receipt in a text editor and change a single character. Then drop the clip and the receipt on the page again. A changed video comes back as a red <b>Changed after sealing</b>, and a changed receipt as <b>Not confirmed</b>.</p></div></li>
-<li class="step"><h3>Find the anchor on chain</h3><div class="body"><p>The QoreChain explorer opens on mainnet, so first switch it to <b>Testnet</b> at the top of <a href="${EXPLORER}" target="_blank" rel="noopener">explore.qore.network</a>. Then open the <a href="${exTx(SAMPLE.tx)}" target="_blank" rel="noopener">sample anchor transaction</a> in block ${SAMPLE.block} (24 Nov 2026).</p><p>It is a call to <a href="${exAddr(REGISTRY)}" target="_blank" rel="noopener">registry v4</a>, and the contract only accepts it when <code>pqcVerify</code> approves the camera's ML-DSA-87 signature.</p><p>The explorer labels the transaction "not quantum-safe". That label is about the envelope: every EVM transaction carries an ECDSA signature, inside a window that was opened with a post-quantum signature. The post-quantum check of the seal itself happens inside the call.</p><p>Every seal of our first camera is listed on <a href="${exAddr(ACCOUNTS.camera.qor)}" target="_blank" rel="noopener">its account</a>.</p></div></li>
+<li class="step"><h3>Find the anchor on chain</h3><div class="body"><p>Open the <a href="${exTx(SAMPLE.tx)}" target="_blank" rel="noopener">sample anchor transaction</a> in block ${SAMPLE.block} (24 Nov 2026).</p><p>It is a call to <a href="${exAddr(REGISTRY)}" target="_blank" rel="noopener">registry v4</a>, and the contract only accepts it when <code>pqcVerify</code> approves the camera's ML-DSA-87 signature.</p><p>The explorer labels the transaction "not quantum-safe". That label is about the envelope: every EVM transaction carries an ECDSA signature, inside a window that was opened with a post-quantum signature. The post-quantum check of the seal itself happens inside the call.</p><p>Every seal of our first camera is listed on <a href="${exAddr(ACCOUNTS.camera.qor)}" target="_blank" rel="noopener">its account</a>.</p></div></li>
 <li class="step"><h3>Run it all yourself</h3><div class="body"><p>If you like a terminal, the repository has a short guide written for exactly this: <a href="${GH}/blob/main/JUDGES.md#score-it-in-5-minutes" target="_blank" rel="noopener">JUDGES.md</a>. It gives the commands for the test suite and for two live probes that send tampered signatures to the real network, each with the result you should see. It also maps every requirement of the category to a file, a line and a transaction, so we do not repeat those numbers here.</p></div></li>
 </ol>
 </div>${edge("wave", "bg")}</section>
@@ -1109,7 +1111,7 @@ verifier (static page or CLI): clip + receipt
 </div></section>
 
 <section id="contracts"><div class="wrap">
-<div class="sec-head"><p class="eyebrow">Contracts</p><h2>Addresses on qorechain-diana.</h2><p>Explorer: <a href="${EXPLORER}">explore.qore.network</a>. It opens on mainnet, so switch it to <b>Testnet</b> at the top once. Accounts show as qor1 (bech32) and EVM hex: both are the same 20 bytes.</p></div>
+<div class="sec-head"><p class="eyebrow">Contracts</p><h2>Addresses on qorechain-diana.</h2><p>Explorer: <a href="${EXPLORER_TESTNET}">explore.qore.network</a>. The links below open it on Testnet. Accounts show as qor1 (bech32) and EVM hex: both are the same 20 bytes.</p></div>
 <div class="tablewrap"><table><thead><tr><th scope="col">What</th><th scope="col">Address</th></tr></thead><tbody>
 <tr><td><b>Registry v4</b> (14 Nov, chained windows, time bound on both sides, live)</td><td class="mono"><a href="${exAddr(REGISTRY)}"><code>${REGISTRY}</code></a></td></tr>
 <tr><td>Registry v3 (12 Nov, audit fixes, Q-Day Drill)</td><td class="mono"><a href="${exAddr("0x238A1D989c1f0561d4DD51d4B322C491A5cb1CD2")}"><code>0x238A1D989c1f0561d4DD51d4B322C491A5cb1CD2</code></a></td></tr>

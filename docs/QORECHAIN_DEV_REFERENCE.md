@@ -42,7 +42,7 @@ Legend
 | EVM WebSocket | `wss://evm-ws-testnet.qore.host` | same |
 | SVM JSON-RPC | `https://svm-testnet.qore.host` (read only, SVM tx lane closed network-wide) | same |
 | gRPC | No public endpoint listed. Local node only, port 9090 | same |
-| Explorer | `https://explore.qore.network` (toggle to Testnet) | same |
+| Explorer | `https://explore.qore.network` (add `?network=testnet` to any link, or toggle to Testnet) | same |
 | Live genesis | `https://rpc-testnet.qore.host/genesis` | same |
 | Release manifest | `https://download.qore.host/testnet/latest.json` (not read, blocked) | same |
 | Faucet | `https://dashboard.qorechain.io/faucet` (sign-in required) | https://docs.qorechain.io/dashboard/faucet |
@@ -278,7 +278,7 @@ await ensurePqcRegistered(tx, {
 const res = await tx.bankSend("qor1recipient...", [{ denom: "uqor", amount: toBase("1") }]); // fee "auto"
 console.log(res);
 ```
-6. Verify: open https://explore.qore.network with Testnet selected and look up the tx hash. Or `GET https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/<hash>`. The MCP tool `get_pq_status` also shows the signature tier.
+6. Verify: open https://explore.qore.network/tx/<hash>?network=testnet. Or `GET https://api-testnet.qore.host/cosmos/tx/v1beta1/txs/<hash>`. The MCP tool `get_pq_status` also shows the signature tier.
 7. Gas pricing: minimum 0.1 uqor per gas. The SDK client prices at 0.15 and defaults fee to `"auto"` (simulate, then `ceil(sim x 1.02) + 2000` on v3.2.5+).
 
 Fallback if the SDK misbehaves: use the CLI two-step flow (needs the official binary):
